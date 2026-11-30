@@ -849,7 +849,7 @@ html_content = f"""<!DOCTYPE html>
   <!-- Top Sticky Navigation -->
   <header class="topbar">
     <div class="topbar-left">
-      <a href="classic.html" class="back-btn">← Course Home</a>
+      <a href="index.html" class="back-btn">← Academy Home</a>
       <span style="color:var(--ink3); font-family:var(--f-mono)">/</span>
       <span class="brand-title">SQL CLUES DECK</span>
     </div>
