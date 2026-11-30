@@ -535,7 +535,6 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   </nav>
   <div class="top-right">
     <button class="top-notes-nav-btn sf-master-search-btn" id="sfMasterSearchBtn" type="button" onclick="openMasterSearchModal()" title="Search all Snowflake interview topics (⌘K / Ctrl+K)"><span>🔍 Search</span> <kbd>⌘K</kbd></button>
-    <button class="top-notes-nav-btn sf-master-lock-btn locked" id="sfMasterLockBtn" type="button" onclick="openMasterUnlockModal()" title="Enter password to enable notes across all modules"><span>🔒 Enable Notes</span></button>
     
     <!-- NOTIFICATION BELL & POPOVER -->
     <div class="notif-wrap" id="notifWrap">
@@ -905,6 +904,17 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
           <div class="d-stat"><b id="statBookmarks">0</b><span>Bookmarked</span></div>
           <div class="d-stat"><b id="statStreak">1d</b><span>Streak</span></div>
         </div>
+      </div>
+
+      <!-- Personal Notes Access Card -->
+      <div class="resume-card" style="margin-top:12px">
+        <div>
+          <div style="font-family:var(--f-mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em">Personal Study Notes</div>
+          <div style="font-weight:700;font-size:13px;color:var(--ink)">Encrypted notes across all 36 modules &amp; labs</div>
+        </div>
+        <button class="top-notes-nav-btn sf-master-lock-btn locked" id="sfMasterLockBtn" type="button" onclick="openMasterUnlockModal()" title="Enter password to enable notes across all modules">
+          <span>🔒 Enable Notes</span>
+        </button>
       </div>
     </div>
 
@@ -1867,6 +1877,9 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     }
     switchProfileTab(tab);
     renderDashboard();
+    if (typeof window.updateMasterLockBtnUI === 'function') {
+      window.updateMasterLockBtnUI();
+    }
     if (profileModal) profileModal.classList.add('open');
   }
 

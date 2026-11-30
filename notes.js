@@ -2356,6 +2356,7 @@ function jsonResponse(obj) {
   window.closeMasterSearchModal = closeMasterSearchModal;
   window.openMasterMenuModal = openMasterMenuModal;
   window.updateNotesCountBadges = updateNotesCountBadges;
+  window.updateMasterLockBtnUI = updateMasterLockBtnUI;
 
   // Auto initialize on DOM ready
   function initAll() {
