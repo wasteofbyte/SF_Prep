@@ -241,24 +241,22 @@ header.topbar,.topbar{
 .d-stat b{font-family:var(--f-head);font-size:14.5px;display:block;line-height:1}
 .d-stat span{font-family:var(--f-mono);font-size:9px;color:var(--ink3)}
 
-.tool-card.dash-timer-card{
-  background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;
-  backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(11,27,43,.05);
-  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+/* Book-Style Table of Contents (Collapsible with Show/Hide) */
+.toc-wrap{max-width:1200px;margin:28px auto 36px;padding:0}
+.toc-summary-bar{
+  background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:14px 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  box-shadow:0 6px 20px rgba(11,27,43,.04);cursor:pointer;transition:border-color .2s;
 }
-.dash-timer-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.dash-timer-head h3{font-family:var(--f-head);font-size:14px;font-weight:700;margin:0}
-.dash-timer-head span{font-family:var(--f-mono);font-size:10px;color:var(--ink3)}
-.timer-display{
-  font-family:var(--f-mono);font-size:24px;font-weight:700;letter-spacing:.03em;margin:1px 0;
-  color:var(--ice);line-height:1;text-shadow:0 0 12px rgba(10,134,194,.16);
+.toc-summary-bar:hover{border-color:var(--ice)}
+.tsb-left{display:flex;align-items:center;gap:14px}
+.tsb-icon{font-size:26px}
+.tsb-title{font-family:var(--f-head);font-size:16px;font-weight:700;color:var(--ink)}
+.tsb-subtitle{font-size:12px;color:var(--ink2);margin-top:2px}
+.toc-panel{
+  background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:26px 30px;
+  box-shadow:0 10px 32px rgba(11,27,43,.06);margin-top:14px;
 }
-.timer-controls{display:flex;flex-wrap:wrap;gap:5px}
-.timer-controls .btn{padding:4px 9px;font-size:11px;border-radius:7px}
-
-/* Book-Style Table of Contents */
-.toc-wrap{max-width:1200px;margin:32px auto;padding:0}
-.toc-panel{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:26px 30px;box-shadow:0 10px 32px rgba(11,27,43,.06)}
 .toc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:20px}
 .toc-head h2{font-family:var(--f-head);font-size:21px;font-weight:700;letter-spacing:-.02em}
 .toc-head p{font-size:12.5px;color:var(--ink2);margin-top:2px}
@@ -278,6 +276,61 @@ header.topbar,.topbar{
 .toc-meta{font-family:var(--f-mono);font-size:10.5px;color:var(--ink3);white-space:nowrap;flex-shrink:0}
 .toc-desc{font-size:11.5px;color:var(--ink2);padding-left:60px;line-height:1.4}
 @media(max-width:720px){.toc-panel{padding:18px 14px}.toc-cols{grid-template-columns:1fr}.toc-desc{padding-left:0}}
+
+/* Lock Button Only with Hover Tooltip */
+.lock-btn-only{
+  position:relative;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:99px;font-family:var(--f-mono);font-size:11px;font-weight:600;
+  border:1px solid rgba(224,86,36,.35);background:rgba(224,86,36,.08);color:#e05624;
+  cursor:pointer;transition:all .18s ease;text-decoration:none;
+}
+.lock-btn-only:hover{
+  background:rgba(224,86,36,.18);border-color:#e05624;transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(224,86,36,.18);
+}
+.lock-btn-only[data-tip]::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:0;
+  background:#090e17;color:#f8fafc;padding:8px 12px;border-radius:8px;
+  font-family:var(--f-sans);font-size:11.5px;font-weight:500;line-height:1.35;
+  width:230px;white-space:normal;pointer-events:none;opacity:0;
+  transform:translateY(4px);transition:opacity .2s ease,transform .2s ease;
+  box-shadow:0 12px 32px rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.2);
+  z-index:99999;text-align:left;
+}
+.lock-btn-only:hover[data-tip]::after{opacity:1;transform:translateY(0)}
+
+/* Profile Modal & Hub */
+.profile-modal-card{max-width:560px;width:100%}
+.profile-user-banner{
+  display:flex;align-items:center;gap:14px;padding:12px 14px;
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;
+}
+.pub-avatar{
+  width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--ice),var(--teal));
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  font-family:var(--f-head);font-size:18px;font-weight:700;flex-shrink:0;box-shadow:0 4px 12px rgba(10,134,194,.2);
+}
+.pub-info{flex:1;min-width:0}
+.pub-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pub-name{font-family:var(--f-head);font-weight:700;font-size:15px;color:var(--ink)}
+.pub-badge{font-family:var(--f-mono);font-size:10px;padding:2px 7px;border-radius:99px;font-weight:700;background:var(--teal-s);color:var(--teal);border:1px solid var(--teal)}
+.pub-badge.pending{background:rgba(234,179,8,.12);color:#ca8a04;border-color:#ca8a04}
+.pub-role{font-family:var(--f-mono);font-size:10.5px;color:var(--ink3)}
+.pub-email{font-family:var(--f-mono);font-size:11.5px;color:var(--ink2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.resume-card{
+  background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;
+  box-shadow:0 4px 14px rgba(11,27,43,.04);
+}
+.profile-prog-box{
+  background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:14px;
+  box-shadow:0 4px 14px rgba(11,27,43,.04);
+}
+.p-notice-alert{
+  background:rgba(234,179,8,.1);border:1px solid rgba(234,179,8,.35);color:var(--ink);
+  font-size:12px;padding:10px 12px;border-radius:8px;margin-bottom:14px;line-height:1.45;
+}
 
 /* Content Gating & Preview Lock Banner */
 .preview-mode-banner{
@@ -505,6 +558,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
 
     <button class="btn" id="adminApprovalsBtn" type="button" style="display:none" title="Owner: Approve or Revoke Learner Access">👥 Approvals</button>
     <button class="btn" id="sheetConfigBtn" type="button" style="display:none" title="Owner: Configure Google Sheets Auth URL">⚙️ Sheet Config</button>
+    <button class="btn teal" id="profileNavBtn" type="button" style="display:none" title="View Profile, Progress &amp; Account Settings">👤 Profile</button>
     <button class="btn primary" id="authBtn" type="button">🔐 Sign In</button>
     <button class="btn" id="themeBtn" type="button">Dark / light</button>
   </div>
@@ -518,48 +572,9 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     <p class="lead">Interactive simulators, guided Snowsight labs, visual cheat sheets, and a self-reality check to track your readiness.</p>
     <div class="hero-cta">
       <a class="btn primary" href="#catalog">Browse All Content ↓</a>
-      <a class="btn" id="continueBtn" href="module01/">▶ Continue Learning</a>
+      <a class="btn" href="#bookToc" id="heroTocBtn">📖 Table of Contents</a>
+      <button class="btn teal" id="heroProfileBtn" type="button" style="display:none">👤 My Profile &amp; Progress</button>
     </div>
-  </section>
-
-  <!-- STUDY DASHBOARD (COMPACT: LEARNER PROGRESS & FOCUS STUDY TIMER) -->
-  <section class="dash-grid" id="dashboard" aria-label="Study Dashboard & Tools">
-    
-    <!-- LEARNER PROGRESS & SYNC -->
-    <div class="dash-card reveal">
-      <div class="dash-head">
-        <div class="dash-title" id="dashGreeting">Learner Progress</div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-family:var(--f-mono);font-size:11.5px;color:var(--ink2)"><strong id="progPctLabel">0% (0 / 36)</strong></span>
-          <button class="sync-pill-btn not-synced" id="syncNowBtn" type="button" data-tip="Not in sync · Click to sync" title="Not in sync · Click to sync">
-            <span class="s-dot"></span>
-            <span id="syncBtnLabel">Not in Sync</span>
-          </button>
-        </div>
-      </div>
-      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progBarFill"></div></div>
-      <div class="dash-stats">
-        <div class="d-stat"><b id="statDone">0</b><span>Completed</span></div>
-        <div class="d-stat"><b id="statBookmarks">0</b><span>Bookmarked</span></div>
-        <div class="d-stat"><b id="statStreak">1d</b><span>Streak</span></div>
-      </div>
-    </div>
-
-    <!-- FOCUS STUDY TIMER -->
-    <div class="tool-card dash-timer-card reveal" aria-label="Focus Study Timer">
-      <div class="dash-timer-head">
-        <h3 style="font-family:var(--f-head);font-size:14px;font-weight:700;margin:0">⏱ Focus Study Timer</h3>
-        <span style="font-family:var(--f-mono);font-size:10.5px;color:var(--ink3)">25m sprint · 5m break</span>
-      </div>
-      <div class="timer-display" id="timerDisplay">25:00</div>
-      <div class="timer-controls">
-        <button class="btn primary" id="timerStartBtn" type="button">Start</button>
-        <button class="btn" id="timerPauseBtn" type="button">Pause</button>
-        <button class="btn" id="timerResetBtn" type="button">Reset 25m</button>
-        <button class="btn" id="timerBreakBtn" type="button">5m Break</button>
-      </div>
-    </div>
-
   </section>
 
   <!-- LEARNING TRACKS -->
@@ -575,7 +590,22 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
 
   <!-- BOOK-STYLE COURSE INDEX & TABLE OF CONTENTS -->
   <section class="toc-wrap reveal" id="bookToc" aria-label="Course Table of Contents">
-    <div class="toc-panel">
+    <div class="toc-summary-bar" id="tocSummaryBar">
+      <div class="tsb-left">
+        <div class="tsb-icon">📖</div>
+        <div>
+          <div class="tsb-title">Course Index &amp; Table of Contents</div>
+          <div class="tsb-subtitle">16 Learning Modules · 15 Snowsight SQL Labs · 2 Simulators · Deep Dives</div>
+        </div>
+      </div>
+      <div class="tsb-right">
+        <button class="btn primary" id="toggleTocBtn" type="button" aria-expanded="false">
+          <span id="toggleTocLabel">Show Full Index (36 Items)</span> <span id="toggleTocIcon">▾</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toc-panel" id="tocPanel" style="display:none">
       <div class="toc-head">
         <div>
           <h2>📖 Course Index &amp; Table of Contents</h2>
@@ -583,6 +613,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
         </div>
         <div class="toc-actions">
           <button class="toc-btn" type="button" onclick="window.print()">🖨 Print / PDF</button>
+          <button class="toc-btn" type="button" id="hideTocTopBtn">▲ Hide Index</button>
           <a class="toc-btn" href="#catalog">↓ Jump to Catalog</a>
         </div>
       </div>
@@ -649,6 +680,9 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
           </div>
         </div>
 
+      </div>
+      <div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)">
+        <button class="btn" type="button" id="hideTocBottomBtn">▲ Collapse Table of Contents</button>
       </div>
     </div>
   </section>
@@ -812,6 +846,117 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   </div>
 </div>
 
+<!-- PROFILE & LEARNER PROGRESS MODAL -->
+<div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal profile-modal-card">
+    <div class="modal-head">
+      <h3 id="profileModalTitle">👤 Learner Profile &amp; Hub</h3>
+      <button class="btn" id="closeProfileModalBtn" type="button">✕</button>
+    </div>
+
+    <!-- User Top Banner -->
+    <div class="profile-user-banner">
+      <div class="pub-avatar" id="profileAvatar">U</div>
+      <div class="pub-info">
+        <div class="pub-name-row">
+          <span class="pub-name" id="profileDisplayName">Learner</span>
+          <span class="pub-badge" id="profileStatusBadge">ACTIVE</span>
+          <span class="pub-role" id="profileRoleBadge">Learner</span>
+        </div>
+        <div class="pub-email" id="profileEmail">user@example.com</div>
+      </div>
+    </div>
+
+    <!-- Profile Tabs -->
+    <div class="modal-tabs">
+      <button class="m-tab active" type="button" data-ptab="progress">📊 Progress &amp; Resume</button>
+      <button class="m-tab" type="button" data-ptab="details">📝 Edit Details</button>
+      <button class="m-tab" type="button" data-ptab="security">🔑 Change Password</button>
+    </div>
+
+    <div class="msg-box" id="profileMsg"></div>
+
+    <!-- TAB 1: PROGRESS & RESUME -->
+    <div id="pTabProgress" class="ptab-content">
+      <!-- Resume Learning Card -->
+      <div class="resume-card">
+        <div>
+          <div style="font-family:var(--f-mono);font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em">Resume Study</div>
+          <div style="font-weight:700;font-size:13.5px;color:var(--ink)" id="profileResumeTitle">Module 01: Architecture</div>
+        </div>
+        <a class="btn primary" id="continueBtn" href="module01/">▶ Continue Learning</a>
+      </div>
+
+      <!-- Learner Progress Grid -->
+      <div class="profile-prog-box">
+        <div class="dash-head">
+          <div class="dash-title">Learner Progress</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="font-family:var(--f-mono);font-size:11.5px;color:var(--ink2)"><strong id="progPctLabel">0% (0 / 36)</strong></span>
+            <button class="sync-pill-btn not-synced" id="syncNowBtn" type="button" data-tip="Not in sync · Click to sync" title="Not in sync · Click to sync">
+              <span class="s-dot"></span>
+              <span id="syncBtnLabel">Not in Sync</span>
+            </button>
+          </div>
+        </div>
+        <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progBarFill"></div></div>
+        <div class="dash-stats">
+          <div class="d-stat"><b id="statDone">0</b><span>Completed</span></div>
+          <div class="d-stat"><b id="statBookmarks">0</b><span>Bookmarked</span></div>
+          <div class="d-stat"><b id="statStreak">1d</b><span>Streak</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: EDIT DETAILS (Changes go for approval) -->
+    <div id="pTabDetails" class="ptab-content" style="display:none">
+      <form id="profileEditForm">
+        <div class="p-notice-alert">
+          ℹ️ <strong>Approval Notice:</strong> Any changes made to your existing profile details (such as your full name or target role) will be submitted to the administrator for review and approval before becoming active.
+        </div>
+        <div class="field">
+          <label for="editProfileName">Full Name</label>
+          <input id="editProfileName" type="text" required placeholder="Your full name">
+        </div>
+        <div class="field">
+          <label for="editProfileEmail">Email or User ID</label>
+          <input id="editProfileEmail" type="text" readonly disabled style="opacity:.7;cursor:not-allowed">
+        </div>
+        <div class="field">
+          <label for="editProfileRolePref">Target Role / Track Preference</label>
+          <input id="editProfileRolePref" type="text" placeholder="e.g. Snowflake Data Engineer / Cloud Architect">
+        </div>
+        <button class="btn primary" type="submit" style="width:100%;justify-content:center;margin-top:6px">Submit Changes for Approval</button>
+      </form>
+    </div>
+
+    <!-- TAB 3: CHANGE PASSWORD -->
+    <div id="pTabSecurity" class="ptab-content" style="display:none">
+      <form id="changePasswordForm">
+        <div class="field">
+          <label for="currentPass">Current Password</label>
+          <input id="currentPass" type="password" required placeholder="Enter current password">
+        </div>
+        <div class="field">
+          <label for="changeNewPass">New Password</label>
+          <input id="changeNewPass" type="password" required minlength="4" placeholder="Enter new password">
+        </div>
+        <div class="field">
+          <label for="changeConfirmPass">Confirm New Password</label>
+          <input id="changeConfirmPass" type="password" required minlength="4" placeholder="Confirm new password">
+        </div>
+        <button class="btn primary" type="submit" style="width:100%;justify-content:center;margin-top:6px">Update Password</button>
+      </form>
+    </div>
+
+    <!-- Modal Footer -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;border-top:1px solid var(--line);padding-top:12px;flex-wrap:wrap;gap:8px">
+      <span style="font-size:11.5px;color:var(--ink3)" id="profileFooterMeta">SF_Prep Learner</span>
+      <button class="btn" id="profileSignOutBtn" type="button" style="color:var(--red,#e5484d);border-color:rgba(224,86,36,.3);font-size:12px;padding:5px 12px">Sign Out</button>
+    </div>
+  </div>
+</div>
+
 <!-- OWNER APPROVALS MODAL (Admin only) -->
 <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
   <div class="modal" style="max-width:640px">
@@ -937,8 +1082,9 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   let currentStatus = 'all';
   let searchQuery = '';
   let user = loadJSON(LS_USER, null);
-  if (!user && new URLSearchParams(location.search).get('mock_login') === '1') {
-    user = { name: 'Saurav Patel', email: 'wasteofbyte@gmail.com', role: 'admin', mode: 'sheet' };
+  const urlParams = new URLSearchParams(location.search);
+  if (!user && (urlParams.get('mock_login') || urlParams.get('test_profile') || urlParams.get('demo'))) {
+    user = { name: 'Saurav Patel', email: 'wasteofbyte@gmail.com', role: 'admin', mode: 'sheet', targetRole: 'Snowflake Architect' };
   }
   let progress = loadJSON(LS_PROGRESS, { completedIds: [], bookmarks: [], streakDays: 1, lastActive: '' });
   let isSynced = !!(user && user.mode === 'sheet');
@@ -1006,10 +1152,10 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     document.getElementById('statStreak').textContent = (progress.streakDays || 1) + 'd';
 
     const authBtn = document.getElementById('authBtn');
-    const openAuthBtn = document.getElementById('openAuthFromTools');
+    const profileNavBtn = document.getElementById('profileNavBtn');
+    const heroProfileBtn = document.getElementById('heroProfileBtn');
     const syncBtn = document.getElementById('syncNowBtn');
     const syncLabel = document.getElementById('syncBtnLabel');
-    const greeting = document.getElementById('dashGreeting');
     const isAdmin = (user && user.role === 'admin') || new URLSearchParams(location.search).get('admin') === '1';
     const sheetCfgBtn = document.getElementById('sheetConfigBtn');
     const cfgTabBtn = document.getElementById('configTabBtn');
@@ -1019,25 +1165,45 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     if (approvalsBtn) approvalsBtn.style.display = (user && user.role === 'admin') ? 'inline-flex' : 'none';
 
     if (user) {
-      authBtn.textContent = `👤 ${user.name} · Sign Out`;
-      authBtn.classList.remove('primary');
-      authBtn.classList.add('teal');
-      if (openAuthBtn) {
-        openAuthBtn.textContent = `👤 Sign Out`;
-        openAuthBtn.classList.remove('primary');
-        openAuthBtn.classList.add('teal');
+      authBtn.textContent = 'Sign Out';
+      authBtn.classList.remove('primary', 'teal');
+      if (profileNavBtn) {
+        profileNavBtn.style.display = 'inline-flex';
+        profileNavBtn.textContent = `👤 ${user.name || 'Profile'}`;
       }
-      greeting.textContent = `Welcome back, ${user.name}`;
+      if (heroProfileBtn) {
+        heroProfileBtn.style.display = 'inline-flex';
+      }
+
+      // Populate Profile Modal
+      const pAvatar = document.getElementById('profileAvatar');
+      const pName = document.getElementById('profileDisplayName');
+      const pEmail = document.getElementById('profileEmail');
+      const pRole = document.getElementById('profileRoleBadge');
+      const pStatus = document.getElementById('profileStatusBadge');
+      const pMeta = document.getElementById('profileFooterMeta');
+      if (pAvatar) pAvatar.textContent = (user.name ? user.name[0] : (user.email ? user.email[0] : 'U')).toUpperCase();
+      if (pName) pName.textContent = user.name || user.email;
+      if (pEmail) pEmail.textContent = user.email;
+      if (pRole) pRole.textContent = (user.role || 'learner').toUpperCase();
+      if (pStatus) {
+        pStatus.textContent = user.status || 'ACTIVE';
+        pStatus.className = 'pub-badge ' + (user.status === 'PENDING' ? 'pending' : '');
+      }
+      if (pMeta) pMeta.textContent = user.role === 'admin' ? '👑 Administrator Account' : '🎓 Registered Learner';
+
+      const editName = document.getElementById('editProfileName');
+      const editEmail = document.getElementById('editProfileEmail');
+      const editRolePref = document.getElementById('editProfileRolePref');
+      if (editName && !editName.dataset.userEdited) editName.value = user.name || '';
+      if (editEmail) editEmail.value = user.email || '';
+      if (editRolePref && !editRolePref.dataset.userEdited) editRolePref.value = user.targetRole || '';
     } else {
       authBtn.textContent = '🔐 Sign In';
       authBtn.classList.add('primary');
       authBtn.classList.remove('teal');
-      if (openAuthBtn) {
-        openAuthBtn.textContent = '🔐 Sign In / Account';
-        openAuthBtn.classList.add('primary');
-        openAuthBtn.classList.remove('teal');
-      }
-      greeting.textContent = 'Learner Progress';
+      if (profileNavBtn) profileNavBtn.style.display = 'none';
+      if (heroProfileBtn) heroProfileBtn.style.display = 'none';
     }
 
     if (syncBtn && syncLabel) {
@@ -1059,8 +1225,16 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       }
     }
 
-    const lastHref = localStorage.getItem(LS_LAST_ITEM);
-    if (lastHref) document.getElementById('continueBtn').href = lastHref;
+    const lastHref = localStorage.getItem(LS_LAST_ITEM) || 'module01/';
+    const lastItem = CATALOG.find(i => i.href === lastHref || i.href === lastHref + '/' || (lastHref && lastHref.includes(i.id))) || CATALOG[0];
+    const continueBtn = document.getElementById('continueBtn');
+    const resumeTitleEl = document.getElementById('profileResumeTitle');
+    if (continueBtn && lastItem) {
+      continueBtn.href = lastItem.href;
+    }
+    if (resumeTitleEl && lastItem) {
+      resumeTitleEl.textContent = `${lastItem.code}: ${lastItem.title}`;
+    }
   }
 
   // Render Tracks
@@ -1146,7 +1320,6 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
             <span class="item-code badge-${item.track}">${tIcon} ${item.code}</span>
             <div class="item-actions">
               ${isPreviewFree ? `<span class="preview-badge">Free Preview</span>` : ''}
-              ${!allowed && !user ? `<span class="tag q" style="font-size:10px;padding:2px 7px">🔒 Sign In</span>` : ''}
               <button class="topic-note-btn" type="button" data-topic="${item.code}: ${item.title}" title="Notes on ${item.title}">📝 Notes</button>
               <button class="icon-btn ${isStar ? 'star-on' : ''}" type="button" data-star="${item.id}" title="Bookmark">${isStar ? '★' : '☆'}</button>
               <button class="icon-btn ${isDone ? 'done-on' : ''}" type="button" data-done="${item.id}" title="Mark completed">${isDone ? '✓ Done' : 'Mark Done'}</button>
@@ -1171,7 +1344,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
             ${allowed
               ? `<a class="open-link" href="${item.href}" data-open="${item.href}">Open →</a>`
               : (!user
-                  ? `<button class="btn primary lock-unlock-btn" type="button" data-unlock-title="${item.title}">🔒 Sign In to Unlock →</button>`
+                  ? `<button class="lock-btn-only" type="button" data-unlock-title="${item.title}" data-tip="Restricted content · Please sign in to access, or create an account if you don't have one" aria-label="Restricted content. Please sign in to access, or create an account if you don't have one"><span class="lock-icon">🔒</span> <span class="lock-label">Locked</span></button>`
                   : `<span class="item-meta">🔒 Track restricted</span>`
                 )
             }
@@ -1255,20 +1428,14 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       };
     });
 
-    grid.querySelectorAll('.item-card.is-preview-locked').forEach(card => {
-      card.onclick = e => {
-        if (e.target.closest('button, a')) return;
-        const title = card.querySelector('.item-title')?.textContent || 'this lesson';
-        openModal('login');
-        showMsg(`🔒 Please sign in or request access to unlock "${title}" and all 36 learning items!`, false);
-      };
-    });
-
-    grid.querySelectorAll('[data-unlock-title]').forEach(btn => {
-      btn.onclick = e => {
+    grid.querySelectorAll('.item-card.is-preview-locked, .lock-btn-only').forEach(el => {
+      el.onclick = e => {
+        if (e.target.closest('button.topic-note-btn, button.icon-btn, a')) return;
         e.stopPropagation();
+        const card = el.closest('.item-card') || el;
+        const title = card.querySelector('.item-title')?.textContent || el.dataset.unlockTitle || 'this lesson';
         openModal('login');
-        showMsg(`🔒 Please sign in or request access to unlock "${btn.dataset.unlockTitle}" and all 36 learning items!`, false);
+        showMsg(`🔒 Restricted content · Please sign in to access "${title}", or request access if you don't have an account.`, false);
       };
     });
 
@@ -1387,16 +1554,6 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
 
   if (confirmLogoutBtn) confirmLogoutBtn.onclick = performLogout;
 
-  const openAuthFromTools = document.getElementById('openAuthFromTools');
-  if (openAuthFromTools) {
-    openAuthFromTools.onclick = () => {
-      if (user) {
-        openLogoutModal();
-      } else {
-        openModal('login');
-      }
-    };
-  }
   document.getElementById('authBtn').onclick = () => {
     if (user) {
       openLogoutModal();
@@ -1579,24 +1736,185 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   document.getElementById('closeAdminModalBtn').onclick = () => adminModal.classList.remove('open');
   adminModal.onclick = e => { if (e.target === adminModal) adminModal.classList.remove('open'); };
 
-  // Study Timer
-  let timerSec = 25 * 60;
-  let timerInt = null;
-  function drawTimer() {
-    const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
-    const s = String(timerSec % 60).padStart(2, '0');
-    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  // Book-Style Table of Contents (Show/Hide Toggle)
+  const tocPanel = document.getElementById('tocPanel');
+  const toggleTocBtn = document.getElementById('toggleTocBtn');
+  const toggleTocLabel = document.getElementById('toggleTocLabel');
+  const toggleTocIcon = document.getElementById('toggleTocIcon');
+  const tocSummaryBar = document.getElementById('tocSummaryBar');
+
+  function openToc() {
+    if (!tocPanel) return;
+    tocPanel.style.display = 'block';
+    if (toggleTocLabel) toggleTocLabel.textContent = 'Hide Table of Contents';
+    if (toggleTocIcon) toggleTocIcon.textContent = '▴';
+    if (toggleTocBtn) toggleTocBtn.setAttribute('aria-expanded', 'true');
   }
-  document.getElementById('timerStartBtn').onclick = () => {
-    if (timerInt) return;
-    timerInt = setInterval(() => {
-      if (timerSec > 0) { timerSec--; drawTimer(); }
-      else { clearInterval(timerInt); timerInt = null; alert('Study sprint complete!'); }
-    }, 1000);
-  };
-  document.getElementById('timerPauseBtn').onclick = () => { clearInterval(timerInt); timerInt = null; };
-  document.getElementById('timerResetBtn').onclick = () => { clearInterval(timerInt); timerInt = null; timerSec = 25 * 60; drawTimer(); };
-  document.getElementById('timerBreakBtn').onclick = () => { clearInterval(timerInt); timerInt = null; timerSec = 5 * 60; drawTimer(); };
+
+  function closeToc() {
+    if (!tocPanel) return;
+    tocPanel.style.display = 'none';
+    if (toggleTocLabel) toggleTocLabel.textContent = 'Show Full Index (36 Items)';
+    if (toggleTocIcon) toggleTocIcon.textContent = '▾';
+    if (toggleTocBtn) toggleTocBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleToc() {
+    if (!tocPanel) return;
+    if (tocPanel.style.display === 'none' || !tocPanel.style.display) {
+      openToc();
+    } else {
+      closeToc();
+    }
+  }
+
+  if (toggleTocBtn) toggleTocBtn.onclick = e => { e.stopPropagation(); toggleToc(); };
+  if (tocSummaryBar) tocSummaryBar.onclick = () => toggleToc();
+  const hideTocTopBtn = document.getElementById('hideTocTopBtn');
+  if (hideTocTopBtn) hideTocTopBtn.onclick = closeToc;
+  const hideTocBottomBtn = document.getElementById('hideTocBottomBtn');
+  if (hideTocBottomBtn) hideTocBottomBtn.onclick = closeToc;
+
+  // Jump links automatically expand the Table of Contents
+  document.querySelectorAll('a[href="#bookToc"]').forEach(link => {
+    link.addEventListener('click', () => {
+      openToc();
+    });
+  });
+
+  // Profile & Learner Hub Modal
+  const profileModal = document.getElementById('profileModal');
+  const profileNavBtn = document.getElementById('profileNavBtn');
+  const heroProfileBtn = document.getElementById('heroProfileBtn');
+  const closeProfileModalBtn = document.getElementById('closeProfileModalBtn');
+  const profileMsg = document.getElementById('profileMsg');
+
+  function showProfileMsg(text, isErr) {
+    if (!profileMsg) return;
+    profileMsg.textContent = text;
+    profileMsg.className = 'msg-box ' + (isErr ? 'err' : 'ok');
+  }
+  function clearProfileMsg() {
+    if (profileMsg) {
+      profileMsg.textContent = '';
+      profileMsg.className = 'msg-box';
+    }
+  }
+
+  function switchProfileTab(tab) {
+    clearProfileMsg();
+    document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b.dataset.ptab === tab));
+    const pProg = document.getElementById('pTabProgress');
+    const pDet = document.getElementById('pTabDetails');
+    const pSec = document.getElementById('pTabSecurity');
+    if (pProg) pProg.style.display = tab === 'progress' ? 'block' : 'none';
+    if (pDet) pDet.style.display = tab === 'details' ? 'block' : 'none';
+    if (pSec) pSec.style.display = tab === 'security' ? 'block' : 'none';
+  }
+
+  function openProfileModal(tab = 'progress') {
+    if (!user) {
+      openModal('login');
+      return;
+    }
+    switchProfileTab(tab);
+    renderDashboard();
+    if (profileModal) profileModal.classList.add('open');
+  }
+
+  function closeProfileModal() {
+    if (profileModal) profileModal.classList.remove('open');
+  }
+
+  if (profileNavBtn) profileNavBtn.onclick = () => openProfileModal('progress');
+  if (heroProfileBtn) heroProfileBtn.onclick = () => openProfileModal('progress');
+  if (closeProfileModalBtn) closeProfileModalBtn.onclick = closeProfileModal;
+  if (profileModal) profileModal.onclick = e => { if (e.target === profileModal) closeProfileModal(); };
+  document.querySelectorAll('[data-ptab]').forEach(b => {
+    b.onclick = () => switchProfileTab(b.dataset.ptab);
+  });
+
+  const profileSignOutBtn = document.getElementById('profileSignOutBtn');
+  if (profileSignOutBtn) {
+    profileSignOutBtn.onclick = () => {
+      closeProfileModal();
+      openLogoutModal();
+    };
+  }
+
+  // Edit Profile Form (Changes go for approval)
+  const profileEditForm = document.getElementById('profileEditForm');
+  if (profileEditForm) {
+    profileEditForm.onsubmit = async e => {
+      e.preventDefault();
+      clearProfileMsg();
+      if (!user) return;
+      const newName = document.getElementById('editProfileName').value.trim();
+      const targetRole = document.getElementById('editProfileRolePref').value.trim();
+      if (!newName) {
+        showProfileMsg('Full name is required.', true);
+        return;
+      }
+      try {
+        const res = await callSheetApi({
+          action: 'requestProfileUpdate',
+          email: user.email,
+          passwordHash: user.passwordHash,
+          name: newName,
+          targetRole
+        });
+        if (!res.ok) {
+          showProfileMsg(res.error || 'Failed to submit profile update.', true);
+          return;
+        }
+        user.name = newName;
+        user.targetRole = targetRole;
+        if (res.status) user.status = res.status;
+        saveState();
+        renderDashboard();
+        showProfileMsg(res.message || 'Profile changes submitted for approval!', false);
+      } catch (err) {
+        showProfileMsg(err.message, true);
+      }
+    };
+  }
+
+  // Change Password Form
+  const changePasswordForm = document.getElementById('changePasswordForm');
+  if (changePasswordForm) {
+    changePasswordForm.onsubmit = async e => {
+      e.preventDefault();
+      clearProfileMsg();
+      if (!user) return;
+      const curPass = document.getElementById('currentPass').value;
+      const newPass = document.getElementById('changeNewPass').value;
+      const confirmPass = document.getElementById('changeConfirmPass').value;
+      if (newPass !== confirmPass) {
+        showProfileMsg('New passwords do not match. Please verify.', true);
+        return;
+      }
+      try {
+        const curPwHash = await sha256Hex(curPass);
+        const newPwHash = await sha256Hex(newPass);
+        const res = await callSheetApi({
+          action: 'changePassword',
+          email: user.email,
+          currentPasswordHash: curPwHash,
+          newPasswordHash: newPwHash
+        });
+        if (!res.ok) {
+          showProfileMsg(res.error || 'Failed to change password.', true);
+          return;
+        }
+        user.passwordHash = newPwHash;
+        saveState();
+        showProfileMsg('✓ Password updated successfully!', false);
+        changePasswordForm.reset();
+      } catch (err) {
+        showProfileMsg(err.message, true);
+      }
+    };
+  }
 
   // Platform Notifications & Mark Read System
   const NOTIFICATIONS = [
@@ -1619,13 +1937,13 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       time: '15 Labs'
     },
     {
-      id: 'notif-timer',
-      icon: '⏱',
-      badge: 'Study Tool',
-      title: 'Built-in Pomodoro Study Sprint Timer',
-      desc: '25-minute deep focus sprints with 5-minute breaks integrated directly beside your Learner Progress.',
-      href: '#dashboard',
-      time: 'Focus'
+      id: 'notif-profile',
+      icon: '👤',
+      badge: 'Profile',
+      title: 'Learner Profile & Progress Hub',
+      desc: 'Track your completion streak, resume learning, update details with owner approval, and manage password security.',
+      action: 'openProfile',
+      time: 'New'
     },
     {
       id: 'notif-search',
@@ -1642,7 +1960,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       badge: 'Account',
       title: 'Google Sheets Cloud Progress Sync',
       desc: 'Sign in to save your completion percentage, streak days, bookmarks, and custom notes across devices.',
-      href: '#dashboard',
+      action: 'openProfile',
       time: 'Cloud'
     }
   ];
@@ -1738,6 +2056,8 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
           if (popover) popover.classList.remove('open');
           if (notif.action === 'openSearch') {
             if (typeof openMasterSearchModal === 'function') openMasterSearchModal();
+          } else if (notif.action === 'openProfile') {
+            openProfileModal('progress');
           } else if (notif.href) {
             if (notif.href.startsWith('#')) {
               const target = document.querySelector(notif.href);
