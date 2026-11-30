@@ -1696,33 +1696,81 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       const users = data.users || [];
       if (!users.length) { adminList.innerHTML = '<div style="font-size:13px;color:var(--ink3);padding:12px">No users found.</div>'; return; }
       adminList.innerHTML = users.map(u => {
-        const badgeColor = u.status === 'ACTIVE' ? 'var(--teal)' : u.status === 'PENDING' ? 'var(--amber)' : 'var(--red)';
+        const badgeColor = u.status === 'ACTIVE' ? 'var(--teal)' : u.status === 'PENDING' ? 'var(--amber)' : u.status === 'INACTIVE' ? '#ca8a04' : 'var(--red)';
+        const isSelf = user && (user.email === u.email || user.name === u.email);
+        const reasonHtml = u.status === 'PENDING'
+          ? `<div style="margin-top:6px;font-size:11.5px;color:var(--amber);background:rgba(234,179,8,.1);border:1px solid rgba(234,179,8,.35);padding:4px 9px;border-radius:6px;display:flex;align-items:center;gap:6px">
+               <span>📝 <strong>Approval Reason:</strong> ${u.pendingReason ? u.pendingReason : 'New account registration or edited profile details'}</span>
+             </div>`
+          : (u.status === 'INACTIVE'
+              ? `<div style="margin-top:6px;font-size:11.5px;color:#ca8a04;background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.25);padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:5px">
+                   <span>⏸ <strong>Account Paused:</strong> Learner access is temporarily inactive</span>
+                 </div>`
+              : '');
+
+        let actionsHtml = '';
+        if (u.role === 'admin' || isSelf) {
+          actionsHtml = `<span style="font-size:11.5px;color:var(--ink3);font-family:var(--f-mono)">👑 Owner</span>`;
+        } else if (u.status === 'ACTIVE') {
+          actionsHtml = `
+            <button class="btn" type="button" data-set-status="INACTIVE" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--amber);border-color:var(--amber)" title="Temporarily disable access">⏸ Make Inactive</button>
+            <button class="btn" type="button" data-set-status="REVOKED" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--red);border-color:var(--red)" title="Revoke account access">✕ Revoke</button>
+          `;
+        } else if (u.status === 'INACTIVE') {
+          actionsHtml = `
+            <button class="btn teal" type="button" data-set-status="ACTIVE" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px" title="Reactivate account access">▶ Make Active</button>
+            <button class="btn" type="button" data-set-status="REVOKED" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--red);border-color:var(--red)" title="Revoke account access">✕ Revoke</button>
+          `;
+        } else if (u.status === 'PENDING') {
+          actionsHtml = `
+            <button class="btn teal" type="button" data-set-status="ACTIVE" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px" title="Approve changes/access">✓ Approve</button>
+            <button class="btn" type="button" data-set-status="INACTIVE" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--amber);border-color:var(--amber)" title="Set to inactive">⏸ Make Inactive</button>
+            <button class="btn" type="button" data-set-status="REVOKED" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--red);border-color:var(--red)" title="Revoke access">✕ Revoke</button>
+          `;
+        } else {
+          // REVOKED
+          actionsHtml = `
+            <button class="btn teal" type="button" data-set-status="ACTIVE" data-target-email="${u.email}" style="padding:4px 10px;font-size:12px" title="Reinstate access">✓ Make Active</button>
+          `;
+        }
+
         return `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap">
-            <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap">
+            <div style="flex:1;min-width:240px">
               <div style="font-weight:700;font-size:13.5px">${u.name} <span style="font-family:var(--f-mono);font-size:10px;padding:2px 7px;border-radius:99px;border:1px solid ${badgeColor};color:${badgeColor};margin-left:6px">${u.status}</span></div>
-              <div style="font-family:var(--f-mono);font-size:11.5px;color:var(--ink2)">${u.email} · role: ${u.role}</div>
+              <div style="font-family:var(--f-mono);font-size:11.5px;color:var(--ink2);margin-top:2px">${u.email} · role: ${u.role}</div>
+              ${reasonHtml}
             </div>
-            <div style="display:flex;gap:6px">
-              ${u.status !== 'ACTIVE' ? `<button class="btn teal" type="button" data-approve="${u.email}" style="padding:4px 10px;font-size:12px">✓ Approve</button>` : ''}
-              ${u.status !== 'REVOKED' && u.role !== 'admin' ? `<button class="btn" type="button" data-revoke="${u.email}" style="padding:4px 10px;font-size:12px;color:var(--red);border-color:var(--red)">✕ Revoke</button>` : ''}
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              ${actionsHtml}
             </div>
           </div>
         `;
       }).join('');
 
-      adminList.querySelectorAll('[data-approve]').forEach(b => {
+      adminList.querySelectorAll('[data-set-status]').forEach(b => {
         b.onclick = async () => {
-          const r = await callSheetApi({ action: 'updateUserStatus', email: user.email, passwordHash: user.passwordHash, targetEmail: b.dataset.approve, newStatus: 'ACTIVE' });
-          if (r.ok) { showAdminMsg(`Approved ${b.dataset.approve}!`, false); loadAdminUsers(); }
-          else showAdminMsg(r.error || 'Failed to approve.', true);
-        };
-      });
-      adminList.querySelectorAll('[data-revoke]').forEach(b => {
-        b.onclick = async () => {
-          const r = await callSheetApi({ action: 'updateUserStatus', email: user.email, passwordHash: user.passwordHash, targetEmail: b.dataset.revoke, newStatus: 'REVOKED' });
-          if (r.ok) { showAdminMsg(`Revoked ${b.dataset.revoke}.`, false); loadAdminUsers(); }
-          else showAdminMsg(r.error || 'Failed to revoke.', true);
+          const targetEmail = b.dataset.targetEmail;
+          const newStatus = b.dataset.setStatus;
+          const verb = newStatus === 'ACTIVE' ? 'Activated / Approved' : newStatus === 'INACTIVE' ? 'Marked Inactive' : 'Revoked';
+          showAdminMsg(`Updating status for ${targetEmail}…`, false);
+          try {
+            const r = await callSheetApi({
+              action: 'updateUserStatus',
+              email: user.email,
+              passwordHash: user.passwordHash,
+              targetEmail,
+              newStatus
+            });
+            if (r.ok) {
+              showAdminMsg(`✓ Successfully ${verb} ${targetEmail}!`, false);
+              loadAdminUsers();
+            } else {
+              showAdminMsg(r.error || 'Failed to update user status.', true);
+            }
+          } catch (err) {
+            showAdminMsg(err.message, true);
+          }
         };
       });
     } catch (err) {
