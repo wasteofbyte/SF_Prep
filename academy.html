@@ -599,7 +599,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       </div>
       <div class="tsb-right">
         <button class="btn primary" id="toggleTocBtn" type="button" aria-expanded="false">
-          <span id="toggleTocLabel">Show Full Index (36 Items)</span> <span id="toggleTocIcon">▾</span>
+          <span id="toggleTocLabel">Show Full Index (37 Items)</span> <span id="toggleTocIcon">▾</span>
         </button>
       </div>
     </div>
@@ -651,6 +651,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
             <li class="toc-item"><a class="toc-row" href="S3_Simulator_FINAL.html"><span class="toc-num">Sim 02</span><span class="toc-name">AWS S3 Console, CloudShell &amp; boto3</span><span class="toc-dots"></span><span class="toc-meta">21 labs · Time Machine</span></a><div class="toc-desc">Buckets, IAM/bucket policies, Block Public Access, CLI, Python SDK, and S3 → Snowflake Snowpipe lab.</div></li>
             <li class="toc-item"><a class="toc-row" href="SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 01</span><span class="toc-name">Deep Dive: SnowSQL, Streams &amp; Tasks</span><span class="toc-dots"></span><span class="toc-meta">5 files · 44 steps · 174 Q&amp;A</span></a><div class="toc-desc">Step-by-step guide, Lab guide, Terminal Simulator, Visual Guide, and 174-question Interview Q&amp;A.</div></li>
             <li class="toc-item"><a class="toc-row" href="JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 02</span><span class="toc-name">Deep Dive: JSON S3 → Snowflake</span><span class="toc-dots"></span><span class="toc-meta">4 files · 9 steps · 158 Q&amp;A</span></a><div class="toc-desc">Lab guide, Interactive Simulator, Visual Guide, and 158-question Interview Q&amp;A on VARIANT/FLATTEN.</div></li>
+            <li class="toc-item"><a class="toc-row" href="sql_clues_interview_deck.html" target="_blank"><span class="toc-num" style="background:var(--amber-s);color:var(--amber);border-color:rgba(184,111,0,.3)">Deck</span><span class="toc-name">SQL Clues &amp; Interview Prep Deck (215+ Qs)</span><span class="toc-dots"></span><span class="toc-meta">215+ Q&amp;A · Active Recall · Shuffle</span></a><div class="toc-desc">Translates natural language clues directly into SQL clauses before writing code. 215+ curated problems with active recall show/hide, shuffle mode, and light/dark theme.</div></li>
           </ul>
         </div>
 
@@ -1084,6 +1085,15 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       tags: [{ t: 'Visual Scenarios', cls: 's' }, { t: 'Interview Flashback', cls: 'q' }, { t: 'Reality Check', cls: '' }],
       href: 'flashback/',
       color: 'var(--teal)'
+    },
+    {
+      id: 'deck01', track: 'deepdives', code: 'SQL Deck',
+      title: 'SQL Clues & Interview Prep Deck',
+      desc: 'Translates natural language prompt clues directly into SQL clauses before writing code. 215+ curated questions with active recall, shuffle mode, and custom question creator.',
+      meta: '215+ Questions · Active Recall',
+      tags: [{ t: '215+ Questions', cls: 's' }, { t: 'Active Recall', cls: 'q' }, { t: '🔀 Shuffle', cls: '' }],
+      href: 'sql_clues_interview_deck.html',
+      color: 'var(--amber)'
     }
   ];
 
@@ -1812,7 +1822,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   function closeToc() {
     if (!tocPanel) return;
     tocPanel.style.display = 'none';
-    if (toggleTocLabel) toggleTocLabel.textContent = 'Show Full Index (36 Items)';
+    if (toggleTocLabel) toggleTocLabel.textContent = 'Show Full Index (37 Items)';
     if (toggleTocIcon) toggleTocIcon.textContent = '▾';
     if (toggleTocBtn) toggleTocBtn.setAttribute('aria-expanded', 'false');
   }

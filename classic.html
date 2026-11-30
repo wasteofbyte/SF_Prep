@@ -138,20 +138,21 @@ h1 .thin{font-weight:300;color:var(--ink2)}
 .note{max-width:860px;margin:0 auto 48px;padding:0 28px;font-size:14px;color:var(--ink3);font-style:italic}
 /* content-type filter bar */
 .filter-bar{max-width:1200px;margin:0 auto 28px;padding:0 28px}
-.filter-inner{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;box-shadow:0 4px 20px rgba(11,27,43,.05)}
-.filter-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1}
-.filter-pill{font-family:var(--f-mono);font-size:11.5px;font-weight:600;padding:6px 13px;border-radius:99px;
-  border:1px solid var(--line2);background:var(--bg);color:var(--ink2);cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.filter-inner{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px 12px;box-shadow:0 4px 20px rgba(11,27,43,.05)}
+.filter-pills{display:flex;gap:5px;align-items:center;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filter-pills::-webkit-scrollbar{display:none}
+.filter-pill{font-family:var(--f-mono);font-size:11px;font-weight:600;padding:5px 11px;border-radius:99px;
+  border:1px solid var(--line2);background:var(--bg);color:var(--ink2);cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0}
 .filter-pill:hover{border-color:var(--ice);color:var(--ice);background:var(--ice-s)}
 .filter-pill.is-active{background:var(--ice);border-color:var(--ice);color:#fff;box-shadow:0 3px 12px rgba(10,134,194,.25)}
-.filter-pill b{font-size:10px;opacity:.85;background:rgba(255,255,255,.22);padding:1px 6px;border-radius:99px}
+.filter-pill b{font-size:10px;opacity:.85;background:rgba(255,255,255,.22);padding:1px 5px;border-radius:99px}
 .filter-pill:not(.is-active) b{background:var(--card2);color:var(--ink3)}
 /* divider between pills and right controls */
-.filter-divider{width:1px;height:28px;background:var(--line);flex-shrink:0}
+.filter-divider{width:1px;height:24px;background:var(--line);flex-shrink:0}
 .filter-search{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.filter-input{font-family:var(--f-mono);font-size:12px;padding:7px 12px;border-radius:9px;border:1px solid var(--line2);
-  background:var(--bg);color:var(--ink);outline:none;width:200px;transition:all .15s}
-.filter-input:focus{border-color:var(--ice);background:var(--card);box-shadow:0 0 0 3px var(--ice-s);width:230px}
+.filter-input{font-family:var(--f-mono);font-size:11.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--line2);
+  background:var(--bg);color:var(--ink);outline:none;width:145px;transition:all .15s}
+.filter-input:focus{border-color:var(--ice);background:var(--card);box-shadow:0 0 0 3px var(--ice-s);width:175px}
 .filter-count{font-family:var(--f-mono);font-size:11px;color:var(--ink3);white-space:nowrap;min-width:60px;text-align:right}
 .is-hidden{display:none !important}
 .file-link.is-dim{opacity:.38}
@@ -256,6 +257,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       <button class="filter-pill" type="button" data-filter="lab">🧪 Labs <b id="cnt-lab">17</b></button>
       <button class="filter-pill" type="button" data-filter="simulator">⚡ Simulators <b id="cnt-simulator">7</b></button>
       <button class="filter-pill" type="button" data-filter="guide">📖 Guides &amp; Q&amp;A <b id="cnt-guide">2</b></button>
+      <button class="filter-pill" type="button" data-filter="sqldeck">⚡ SQL Deck <b id="cnt-sqldeck">1</b></button>
     </div>
     <div class="filter-search">
       <div class="filter-divider"></div>
@@ -313,6 +315,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
           <li class="toc-item"><a class="toc-row" href="S3_Simulator_FINAL.html"><span class="toc-num">Sim 02</span><span class="toc-name">AWS S3 Console, CloudShell &amp; boto3</span><span class="toc-dots"></span><span class="toc-meta">21 labs · Time Machine</span></a><div class="toc-desc">Buckets, IAM/bucket policies, Block Public Access, CLI, Python SDK, and S3 → Snowflake Snowpipe lab.</div></li>
           <li class="toc-item"><a class="toc-row" href="SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 01</span><span class="toc-name">Deep Dive: SnowSQL, Streams &amp; Tasks</span><span class="toc-dots"></span><span class="toc-meta">5 files · 44 steps · 174 Q&amp;A</span></a><div class="toc-desc">Step-by-step guide, Lab guide, Terminal Simulator, Visual Guide, and 174-question Interview Q&amp;A.</div></li>
           <li class="toc-item"><a class="toc-row" href="JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 02</span><span class="toc-name">Deep Dive: JSON S3 → Snowflake</span><span class="toc-dots"></span><span class="toc-meta">4 files · 9 steps · 158 Q&amp;A</span></a><div class="toc-desc">Lab guide, Interactive Simulator, Visual Guide, and 158-question Interview Q&amp;A on VARIANT/FLATTEN.</div></li>
+          <li class="toc-item"><a class="toc-row" href="sql_clues_interview_deck.html" target="_blank"><span class="toc-num" style="background:var(--amber-s);color:var(--amber);border-color:rgba(184,111,0,.3)">Deck</span><span class="toc-name">SQL Clues &amp; Interview Prep Deck (215+ Qs)</span><span class="toc-dots"></span><span class="toc-meta">215+ Q&amp;A · Active Recall · Shuffle</span></a><div class="toc-desc">Translates natural language clues directly into SQL clauses before writing code. 215+ curated problems with active recall show/hide, shuffle mode, and white theme.</div></li>
         </ul>
       </div>
 
@@ -782,6 +785,27 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     </div>
   </div>
 
+  <div class="card compound deep-sqldeck" data-types="sqldeck guide simulator">
+    <div class="card-num">SQL DECK · 215+ QUESTIONS</div>
+    <div class="card-title-row">
+      <div class="card-title">SQL Clues &amp; Interview Prep Deck</div>
+      <button class="topic-note-btn" type="button" data-topic="SQL Clues &amp; Interview Prep Deck" title="Notes on SQL Clues Deck">📝 Notes</button>
+    </div>
+    <div class="card-sub">Translates natural language prompt clues directly into SQL clauses before writing code. 215+ curated questions covering Window Functions, WHERE vs HAVING, CTEs &amp; Multi-Step Sentences, Anti-Joins, Deduplication, Gaps &amp; Islands, Pivoting, and Cohort Churn with active recall (show/hide), shuffle mode, white theme, and custom question creator.</div>
+    <div class="card-meta">
+      <span class="tag s">215+ Questions</span>
+      <span class="tag q">Active Recall</span>
+      <span class="tag">🔀 Shuffle Mode</span>
+    </div>
+    <div class="file-links">
+      <a class="file-link" href="sql_clues_interview_deck.html" target="_blank">
+        <span class="fl-type fl-sim">DECK</span>
+        <span class="fl-name">Interactive Practice Deck — 215+ Qs, Active Recall, Shuffle &amp; Light/Dark Theme</span>
+        <span class="fl-arr">→</span>
+      </a>
+    </div>
+  </div>
+
 </div>
 
 <p class="note" style="margin-top:40px">Numbers in course cards are approximate per-module averages. Simulator outputs and benchmark figures throughout the course are illustrative — verify fast-changing limits (Cortex model names, VARIANT size, Gen2 warehouse rates, backup feature names) against the Snowflake docs before your interview.</p>
@@ -838,7 +862,7 @@ document.getElementById('themeBtn').onclick = () => {
   let activeType = 'all';
 
   const countFor = t => cards.filter(c => t === 'all' || (c.dataset.types || '').split(/\s+/).includes(t)).length;
-  ['all','learning','lab','simulator','guide'].forEach(t => {
+  ['all','learning','lab','simulator','guide','sqldeck'].forEach(t => {
     const el = document.getElementById('cnt-' + t);
     if (el) el.textContent = countFor(t);
   });
@@ -856,7 +880,7 @@ document.getElementById('themeBtn').onclick = () => {
       // Highlight/dim individual file links inside compound cards when filtering by type
       c.querySelectorAll('.file-link').forEach(fl => {
         const badge = (fl.querySelector('.fl-type')?.textContent || '').trim().toLowerCase();
-        const ftype = badge === 'sim' ? 'simulator' : badge === 'lab' ? 'lab' : 'guide';
+        const ftype = badge === 'sim' ? 'simulator' : badge === 'lab' ? 'lab' : badge === 'deck' ? 'sqldeck' : 'guide';
         fl.classList.toggle('is-dim', activeType !== 'all' && ftype !== activeType);
       });
     });
