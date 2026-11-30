@@ -205,53 +205,109 @@ header.topbar,.topbar{
 .hero .lead{font-size:17.5px;font-weight:300;color:var(--ink2);max-width:680px;margin:0 auto 28px}
 .hero-cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 
-/* Merged Study Dashboard (Learner Progress & Sync + Focus Study Timer) */
+/* Compact Study Dashboard (Learner Progress & Sync + Focus Study Timer) */
 .dash-grid{
-  display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:stretch;margin-bottom:28px;
+  display:grid;grid-template-columns:1.22fr 1fr;gap:12px;align-items:stretch;margin-bottom:20px;
 }
 .dash-card{
-  background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:22px;
-  backdrop-filter:blur(10px);box-shadow:0 12px 34px rgba(11,27,43,.06);
-  display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+  background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;
+  backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(11,27,43,.05);
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;
 }
-.dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px;flex-wrap:wrap}
-.dash-title{font-family:var(--f-head);font-weight:700;font-size:17px}
-.sync-badge{font-family:var(--f-mono);font-size:10.5px;padding:2px 9px;border-radius:99px;
+.dash-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:0}
+.dash-title{font-family:var(--f-head);font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.sync-badge{font-family:var(--f-mono);font-size:10px;padding:2px 8px;border-radius:99px;
   background:var(--card2);color:var(--ink2);border:1px solid var(--line)}
 .sync-badge.ok{background:var(--teal-s);color:var(--teal);border-color:var(--teal)}
 .sync-pill-btn{
-  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;
-  font-family:var(--f-mono);font-size:12px;font-weight:700;cursor:pointer;position:relative;
+  display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:99px;
+  font-family:var(--f-mono);font-size:11px;font-weight:700;cursor:pointer;position:relative;
   transition:all .18s;border:1px solid;
 }
 .sync-pill-btn.is-synced{background:var(--teal-s);color:var(--teal);border-color:var(--teal)}
 .sync-pill-btn.not-synced{background:var(--red-s);color:var(--red);border-color:var(--red)}
-.sync-pill-btn .s-dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.sync-pill-btn .s-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor}
 .sync-pill-btn::after{
-  content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:0;
-  background:var(--ink);color:var(--bg);font-size:11px;font-weight:500;padding:5px 10px;
-  border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(4px);
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);right:0;
+  background:var(--ink);color:var(--bg);font-size:10.5px;font-weight:500;padding:4px 9px;
+  border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transform:translateY(4px);
   transition:all .15s;box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:20;
 }
 .sync-pill-btn:hover::after{opacity:1;transform:translateY(0)}
-.prog-bar-wrap{height:9px;border-radius:99px;background:var(--card2);overflow:hidden;margin:4px 0 2px;border:1px solid var(--line)}
+.prog-bar-wrap{height:6px;border-radius:99px;background:var(--card2);overflow:hidden;margin:2px 0;border:1px solid var(--line)}
 .prog-bar-fill{height:100%;background:linear-gradient(90deg,var(--ice),var(--teal));width:0%;transition:width .35s ease}
-.dash-stats{display:flex;gap:10px;flex-wrap:wrap}
-.d-stat{flex:1;min-width:75px;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:8px 12px;text-align:center}
-.d-stat b{font-family:var(--f-head);font-size:18px;display:block;line-height:1.1}
-.d-stat span{font-family:var(--f-mono);font-size:10px;color:var(--ink3)}
-.dash-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dash-stats{display:flex;gap:6px}
+.d-stat{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;text-align:center}
+.d-stat b{font-family:var(--f-head);font-size:14.5px;display:block;line-height:1}
+.d-stat span{font-family:var(--f-mono);font-size:9px;color:var(--ink3)}
 
 .tool-card.dash-timer-card{
-  background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:22px;
-  backdrop-filter:blur(10px);box-shadow:0 12px 34px rgba(11,27,43,.06);
-  display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:12px 16px;
+  backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(11,27,43,.05);
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
 }
+.dash-timer-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dash-timer-head h3{font-family:var(--f-head);font-size:14px;font-weight:700;margin:0}
+.dash-timer-head span{font-family:var(--f-mono);font-size:10px;color:var(--ink3)}
 .timer-display{
-  font-family:var(--f-mono);font-size:38px;font-weight:700;letter-spacing:.04em;margin:4px 0;
-  color:var(--ice);text-shadow:0 0 20px rgba(10,134,194,.18);
+  font-family:var(--f-mono);font-size:24px;font-weight:700;letter-spacing:.03em;margin:1px 0;
+  color:var(--ice);line-height:1;text-shadow:0 0 12px rgba(10,134,194,.16);
 }
-.timer-controls{display:flex;flex-wrap:wrap;gap:8px}
+.timer-controls{display:flex;flex-wrap:wrap;gap:5px}
+.timer-controls .btn{padding:4px 9px;font-size:11px;border-radius:7px}
+
+/* Book-Style Table of Contents */
+.toc-wrap{max-width:1200px;margin:32px auto;padding:0}
+.toc-panel{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:26px 30px;box-shadow:0 10px 32px rgba(11,27,43,.06)}
+.toc-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:20px}
+.toc-head h2{font-family:var(--f-head);font-size:21px;font-weight:700;letter-spacing:-.02em}
+.toc-head p{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.toc-actions{display:flex;gap:8px;align-items:center}
+.toc-btn{font-family:var(--f-mono);font-size:11px;font-weight:600;padding:5px 11px;border-radius:8px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);cursor:pointer;transition:all .15s;text-decoration:none}
+.toc-btn:hover{border-color:var(--ice);color:var(--ice)}
+.toc-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:22px 32px}
+.toc-part{break-inside:avoid}
+.toc-part-title{font-family:var(--f-mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ice);border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:9px;display:flex;justify-content:space-between}
+.toc-list{list-style:none;display:flex;flex-direction:column;gap:8px;padding:0;margin:0}
+.toc-item{display:flex;flex-direction:column;gap:2px}
+.toc-row{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--ink);font-size:13px;line-height:1.35}
+.toc-row:hover .toc-name{color:var(--ice);text-decoration:underline}
+.toc-num{font-family:var(--f-mono);font-size:11px;font-weight:700;color:var(--ink3);min-width:52px;flex-shrink:0}
+.toc-name{font-weight:600}
+.toc-dots{flex:1;border-bottom:1px dotted var(--line2);min-width:16px;transform:translateY(-3px)}
+.toc-meta{font-family:var(--f-mono);font-size:10.5px;color:var(--ink3);white-space:nowrap;flex-shrink:0}
+.toc-desc{font-size:11.5px;color:var(--ink2);padding-left:60px;line-height:1.4}
+@media(max-width:720px){.toc-panel{padding:18px 14px}.toc-cols{grid-template-columns:1fr}.toc-desc{padding-left:0}}
+
+/* Content Gating & Preview Lock Banner */
+.preview-mode-banner{
+  background:linear-gradient(135deg,rgba(10,134,194,.08),rgba(20,184,166,.08));
+  border:1px solid var(--ice);border-radius:15px;padding:16px 20px;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  box-shadow:0 8px 24px rgba(10,134,194,.07);
+}
+.pmb-left{display:flex;align-items:center;gap:14px;flex:1;min-width:280px}
+.pmb-icon{font-size:28px;flex-shrink:0}
+.pmb-title{font-family:var(--f-head);font-size:15px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.pmb-desc{font-size:12.5px;color:var(--ink2);line-height:1.45}
+.pmb-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+
+.item-card.is-preview-locked{
+  border-style:dashed;border-color:var(--line2);background:var(--card);
+}
+.item-card.is-preview-locked:hover{
+  border-color:var(--ice);box-shadow:0 8px 22px rgba(10,134,194,.09);
+}
+.item-card.is-preview-locked .item-desc{
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.lock-unlock-btn{
+  font-size:11.5px;padding:5px 12px;border-radius:8px;font-weight:600;display:inline-flex;align-items:center;gap:5px;
+}
+.preview-badge{
+  font-family:var(--f-mono);font-size:10px;padding:2px 7px;border-radius:99px;
+  background:var(--teal-s);color:var(--teal);border:1px solid var(--teal);font-weight:700;
+}
 
 /* Section Headers */
 .sec-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:48px 0 20px}
@@ -422,6 +478,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     <a href="#dashboard">Dashboard</a>
     <a href="#tracks">Tracks</a>
     <a href="#catalog">Catalog</a>
+    <a href="#bookToc">📖 Index</a>
   </nav>
   <div class="top-right">
     <button class="top-notes-nav-btn sf-master-search-btn" id="sfMasterSearchBtn" type="button" onclick="openMasterSearchModal()" title="Search all Snowflake interview topics (⌘K / Ctrl+K)"><span>🔍 Search</span> <kbd>⌘K</kbd></button>
@@ -465,37 +522,34 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     </div>
   </section>
 
-  <!-- STUDY DASHBOARD (MERGED: LEARNER PROGRESS & FOCUS STUDY TIMER) -->
+  <!-- STUDY DASHBOARD (COMPACT: LEARNER PROGRESS & FOCUS STUDY TIMER) -->
   <section class="dash-grid" id="dashboard" aria-label="Study Dashboard & Tools">
     
     <!-- LEARNER PROGRESS & SYNC -->
     <div class="dash-card reveal">
-      <div>
-        <div class="dash-head">
-          <div class="dash-title" id="dashGreeting">Learner Progress</div>
-          <span style="font-family:var(--f-mono);font-size:12px;color:var(--ink2)"><strong id="progPctLabel">0% (0 / 36)</strong></span>
+      <div class="dash-head">
+        <div class="dash-title" id="dashGreeting">Learner Progress</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-family:var(--f-mono);font-size:11.5px;color:var(--ink2)"><strong id="progPctLabel">0% (0 / 36)</strong></span>
+          <button class="sync-pill-btn not-synced" id="syncNowBtn" type="button" data-tip="Not in sync · Click to sync" title="Not in sync · Click to sync">
+            <span class="s-dot"></span>
+            <span id="syncBtnLabel">Not in Sync</span>
+          </button>
         </div>
-        <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progBarFill"></div></div>
       </div>
+      <div class="prog-bar-wrap"><div class="prog-bar-fill" id="progBarFill"></div></div>
       <div class="dash-stats">
         <div class="d-stat"><b id="statDone">0</b><span>Completed</span></div>
         <div class="d-stat"><b id="statBookmarks">0</b><span>Bookmarked</span></div>
         <div class="d-stat"><b id="statStreak">1d</b><span>Streak</span></div>
       </div>
-      <div class="dash-actions">
-        <button class="sync-pill-btn not-synced" id="syncNowBtn" type="button" data-tip="Not in sync · Click to sync" title="Not in sync · Click to sync">
-          <span class="s-dot"></span>
-          <span id="syncBtnLabel">Not in Sync</span>
-        </button>
-        <button class="btn" id="openAuthFromTools" type="button" style="font-size:12px;padding:6px 14px">🔐 Sign In / Account</button>
-      </div>
     </div>
 
     <!-- FOCUS STUDY TIMER -->
     <div class="tool-card dash-timer-card reveal" aria-label="Focus Study Timer">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
-        <h3 style="font-family:var(--f-head);font-size:17px;font-weight:700;margin:0">⏱ Focus Study Timer</h3>
-        <span style="font-family:var(--f-mono);font-size:11px;color:var(--ink3)">25m sprint · 5m break</span>
+      <div class="dash-timer-head">
+        <h3 style="font-family:var(--f-head);font-size:14px;font-weight:700;margin:0">⏱ Focus Study Timer</h3>
+        <span style="font-family:var(--f-mono);font-size:10.5px;color:var(--ink3)">25m sprint · 5m break</span>
       </div>
       <div class="timer-display" id="timerDisplay">25:00</div>
       <div class="timer-controls">
@@ -519,6 +573,86 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     <div class="tracks-grid" id="tracksGrid"></div>
   </section>
 
+  <!-- BOOK-STYLE COURSE INDEX & TABLE OF CONTENTS -->
+  <section class="toc-wrap reveal" id="bookToc" aria-label="Course Table of Contents">
+    <div class="toc-panel">
+      <div class="toc-head">
+        <div>
+          <h2>📖 Course Index &amp; Table of Contents</h2>
+          <p>Complete chapter-by-chapter curriculum reference across all 16 learning modules, 15 Snowsight SQL labs, 2 simulators, and 2 deep-dive suites.</p>
+        </div>
+        <div class="toc-actions">
+          <button class="toc-btn" type="button" onclick="window.print()">🖨 Print / PDF</button>
+          <a class="toc-btn" href="#catalog">↓ Jump to Catalog</a>
+        </div>
+      </div>
+      <div class="toc-cols">
+
+        <div class="toc-part">
+          <div class="toc-part-title"><span>Part I · Core Learning Modules</span><span>Modules 01 – 13</span></div>
+          <ul class="toc-list">
+            <li class="toc-item"><a class="toc-row" href="module01/"><span class="toc-num">Ch. 01</span><span class="toc-name">Architecture</span><span class="toc-dots"></span><span class="toc-meta">12 sims · 16 Q&amp;A · 12 quiz</span></a><div class="toc-desc">Three-layer design, micro-partitions, pruning, warehouses, multi-cluster, caches, billing &amp; editions.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module02/"><span class="toc-num">Ch. 02</span><span class="toc-name">Load &amp; Automate</span><span class="toc-dots"></span><span class="toc-meta">10 sims · 26 Q&amp;A · 14 quiz</span></a><div class="toc-desc">SnowSQL, PUT/COPY deep dive, unstructured data &amp; AI parsing, streams, tasks, stored procedures.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module03/"><span class="toc-num">Ch. 03</span><span class="toc-name">Performance Tuning</span><span class="toc-dots"></span><span class="toc-meta">9 sims · 19 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Query Profile mastery, clustering keys, Search Optimization, QAS, MVs, SQL anti-patterns.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module04/"><span class="toc-num">Ch. 04</span><span class="toc-name">Data Ingestion</span><span class="toc-dots"></span><span class="toc-meta">9 sims · 20 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Stages &amp; storage integrations, COPY, file sizing, Snowpipe, Snowpipe Streaming, Iceberg &amp; schema evolution.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module05/"><span class="toc-num">Ch. 05</span><span class="toc-name">Dynamic Tables &amp; Transforms</span><span class="toc-dots"></span><span class="toc-meta">10 sims · 22 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Declarative vs procedural pipelines, target lag, incremental refresh, MERGE, SCD, dedup, UDFs.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module06/"><span class="toc-num">Ch. 06</span><span class="toc-name">Semi-structured Data</span><span class="toc-dots"></span><span class="toc-meta">7 sims · 19 Q&amp;A · 14 quiz</span></a><div class="toc-desc">VARIANT/OBJECT/ARRAY internals, path notation, two kinds of null, FLATTEN &amp; LATERAL, JSON loading.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module07/"><span class="toc-num">Ch. 07</span><span class="toc-name">Data Protection</span><span class="toc-dots"></span><span class="toc-meta">7 sims · 19 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Micro-partition lifecycle, Time Travel (AT/BEFORE), Fail-safe, table types, zero-copy cloning, replication.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module08/"><span class="toc-num">Ch. 08</span><span class="toc-name">Security &amp; Governance</span><span class="toc-dots"></span><span class="toc-meta">9 sims · 19 Q&amp;A · 14 quiz</span></a><div class="toc-desc">RBAC + DAC, privilege chains, auth &amp; network policies, dynamic masking, row access policies, tags.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module09/"><span class="toc-num">Ch. 09</span><span class="toc-name">Cost Optimization</span><span class="toc-dots"></span><span class="toc-meta">7 sims · 18 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Three cost buckets, warehouse fleet tuning, storage lifecycle, serverless billing, resource monitors.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module10/"><span class="toc-num">Ch. 10</span><span class="toc-name">Data Sharing &amp; Collaboration</span><span class="toc-dots"></span><span class="toc-meta">7 sims · 19 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Secure Data Sharing, reader accounts, cross-region/cloud sharing, Marketplace, Clean Rooms, Native Apps.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module11/"><span class="toc-num">Ch. 11</span><span class="toc-name">Snowpark &amp; Cortex AI</span><span class="toc-dots"></span><span class="toc-meta">8 sims · 19 Q&amp;A · 13 quiz</span></a><div class="toc-desc">DataFrames &amp; lazy eval, UDFs/UDTFs, Container Services, Cortex AI SQL, Vectors &amp; RAG, Analyst, ML.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module12/"><span class="toc-num">Ch. 12</span><span class="toc-name">Advanced SQL</span><span class="toc-dots"></span><span class="toc-meta">8 sims · 21 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Execution order, window functions, QUALIFY, recursive CTEs, ROLLUP/CUBE/PIVOT, ASOF, MATCH_RECOGNIZE.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module13/"><span class="toc-num">Ch. 13</span><span class="toc-name">Modeling &amp; Tooling</span><span class="toc-dots"></span><span class="toc-meta">8 sims · 21 Q&amp;A · 14 quiz</span></a><div class="toc-desc">Dimensional modeling, SCD types, Data Vault 2.0, medallion, dbt, orchestration &amp; blue-green CI/CD.</div></li>
+          </ul>
+        </div>
+
+        <div class="toc-part">
+          <div class="toc-part-title"><span>Part II · Extended Architect Modules</span><span>Modules 14 – 16</span></div>
+          <ul class="toc-list">
+            <li class="toc-item"><a class="toc-row" href="module14/"><span class="toc-num">Ch. 14</span><span class="toc-name">Enterprise Architecture &amp; Governance</span><span class="toc-dots"></span><span class="toc-meta">9 steps · 10 Q&amp;A · 5 quiz</span></a><div class="toc-desc">Late-arriving data, multi-account strategy, PrivateLink, Tri-secret Compose, Horizon, compliance.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module15/"><span class="toc-num">Ch. 15</span><span class="toc-name">External Integrations</span><span class="toc-dots"></span><span class="toc-meta">6 steps · 7 Q&amp;A · 5 quiz</span></a><div class="toc-desc">Kafka Connector, Spark vs Snowpark, Debezium CDC → Snowpipe Streaming, External Functions.</div></li>
+            <li class="toc-item"><a class="toc-row" href="module16/"><span class="toc-num">Ch. 16</span><span class="toc-name">IaC, CI/CD &amp; Orchestration</span><span class="toc-dots"></span><span class="toc-meta">4 steps · 7 Q&amp;A · 5 quiz</span></a><div class="toc-desc">Terraform for Snowflake, Native Git Integration, dbt + Airflow/Dagster, GitHub Actions CI/CD.</div></li>
+          </ul>
+
+          <div class="toc-part-title" style="margin-top:20px"><span>Part III · Interactive Simulators &amp; Deep Dives</span><span>Backend · S3 · Guides</span></div>
+          <ul class="toc-list">
+            <li class="toc-item"><a class="toc-row" href="snowflake_query_backend_lab_FINAL.html"><span class="toc-num">Sim 01</span><span class="toc-name">Snowflake Query Backend Lab</span><span class="toc-dots"></span><span class="toc-meta">51 scenarios · 8 levels</span></a><div class="toc-desc">Step-by-step Cloud Services, Micro-partitions, Warehouse &amp; Result Cache + live SQLite WASM Playground.</div></li>
+            <li class="toc-item"><a class="toc-row" href="S3_Simulator_FINAL.html"><span class="toc-num">Sim 02</span><span class="toc-name">AWS S3 Console, CloudShell &amp; boto3</span><span class="toc-dots"></span><span class="toc-meta">21 labs · Time Machine</span></a><div class="toc-desc">Buckets, IAM/bucket policies, Block Public Access, CLI, Python SDK, and S3 → Snowflake Snowpipe lab.</div></li>
+            <li class="toc-item"><a class="toc-row" href="SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 01</span><span class="toc-name">Deep Dive: SnowSQL, Streams &amp; Tasks</span><span class="toc-dots"></span><span class="toc-meta">5 files · 44 steps · 174 Q&amp;A</span></a><div class="toc-desc">Step-by-step guide, Lab guide, Terminal Simulator, Visual Guide, and 174-question Interview Q&amp;A.</div></li>
+            <li class="toc-item"><a class="toc-row" href="JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html"><span class="toc-num">Set 02</span><span class="toc-name">Deep Dive: JSON S3 → Snowflake</span><span class="toc-dots"></span><span class="toc-meta">4 files · 9 steps · 158 Q&amp;A</span></a><div class="toc-desc">Lab guide, Interactive Simulator, Visual Guide, and 158-question Interview Q&amp;A on VARIANT/FLATTEN.</div></li>
+          </ul>
+        </div>
+
+        <div class="toc-part" style="grid-column:1 / -1">
+          <div class="toc-part-title"><span>Part IV · Hands-On Snowsight SQL Labs (15 Labs · 216 Guided Steps)</span><span><a href="snowflake_learning_labs_FINAL.html" style="color:var(--ice);text-decoration:none">Open Full Hub →</a></span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:10px 32px">
+            <ul class="toc-list">
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#architecture_dev"><span class="toc-num">Lab 01</span><span class="toc-name">Architecture, Snowpark, UDFs &amp; Cortex</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 16 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#micro_partitions"><span class="toc-num">Lab 02</span><span class="toc-name">Micro-partitions, Pruning &amp; Transient Tables</span><span class="toc-dots"></span><span class="toc-meta">Simulated · Explainer</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#mp_lab"><span class="toc-num">Lab 03</span><span class="toc-name">Micro-partitions Lab: Loading, Pruning &amp; Clustering</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 17 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#table_types"><span class="toc-num">Lab 04</span><span class="toc-name">Table Types (Permanent, Transient, Temp, Dynamic, Hybrid, Iceberg)</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 16 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#query_profile"><span class="toc-num">Lab 05</span><span class="toc-name">Query Profile &amp; Warehouse Sizing</span><span class="toc-dots"></span><span class="toc-meta">Simulated · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#caching_cost"><span class="toc-num">Lab 06</span><span class="toc-name">Caching, Credits &amp; Cost Controls</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#perf_features"><span class="toc-num">Lab 07</span><span class="toc-name">Clustering, Search Optimization, MVs &amp; QAS</span><span class="toc-dots"></span><span class="toc-meta">Simulated · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#time_travel"><span class="toc-num">Lab 08</span><span class="toc-name">Time Travel, Fail-safe, Cloning &amp; Table Types</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 16 steps</span></a></li>
+            </ul>
+            <ul class="toc-list">
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#loading"><span class="toc-num">Lab 09</span><span class="toc-name">Loading Data from S3: Stages, COPY INTO, Snowpipe &amp; JSON</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 13 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#pipelines"><span class="toc-num">Lab 10</span><span class="toc-name">Pipelines: Streams, Tasks, MERGE &amp; Dynamic Tables</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#sql_patterns"><span class="toc-num">Lab 11</span><span class="toc-name">SQL Patterns: QUALIFY, Windows, Constraints &amp; Sequences</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#star_schema"><span class="toc-num">Lab 12</span><span class="toc-name">Star Schema vs Snowflake, Galaxy, OBT, 3NF &amp; Data Vault</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#security"><span class="toc-num">Lab 13</span><span class="toc-name">Access Control &amp; Data Governance (RBAC, Masking, RAP)</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#sharing"><span class="toc-num">Lab 14</span><span class="toc-name">Data Sharing &amp; Cross-Region Replication</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 15 steps</span></a></li>
+              <li class="toc-item"><a class="toc-row" href="snowflake_learning_labs_FINAL.html#cortex_ai"><span class="toc-num">Lab 15</span><span class="toc-name">Snowflake Cortex AI: AISQL, Search/RAG, Analyst, Agents &amp; ML</span><span class="toc-dots"></span><span class="toc-meta">Real SQL · 18 steps</span></a></li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
   <!-- CATALOG -->
   <section id="catalog" class="reveal">
     <div class="sec-head">
@@ -535,7 +669,10 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
         <button class="f-pill" type="button" data-status="done">Completed</button>
         <button class="f-pill" type="button" data-status="bookmarked">★ Bookmarked</button>
       </div>
-      <input class="search-box" id="searchInput" type="search" placeholder="Search topics (press /)…" aria-label="Search learning content">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <a class="f-pill" href="#bookToc" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;font-weight:600">📖 Book Index</a>
+        <input class="search-box" id="searchInput" type="search" placeholder="Search topics (press /)…" aria-label="Search learning content">
+      </div>
     </div>
 
     <div class="catalog-grid" id="catalogGrid"></div>
@@ -585,6 +722,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     <div class="modal-tabs">
       <button class="m-tab active" type="button" data-mtab="login">Sign In</button>
       <button class="m-tab" type="button" data-mtab="register">Request Access</button>
+      <button class="m-tab" id="forgotTabBtn" type="button" data-mtab="forgot" style="display:none">Reset Password</button>
       <button class="m-tab" id="configTabBtn" type="button" data-mtab="config" style="display:none">Sheet URL</button>
     </div>
 
@@ -597,7 +735,10 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
         <input id="loginEmail" type="text" required placeholder="you@example.com or user id">
       </div>
       <div class="field">
-        <label for="loginPass">Password</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <label for="loginPass" style="margin-bottom:0">Password</label>
+          <button type="button" id="forgotPwLink" style="background:none;border:none;color:var(--ice);font-size:11px;font-family:var(--f-mono);cursor:pointer;padding:0;text-decoration:underline">Forgot password?</button>
+        </div>
         <input id="loginPass" type="password" required placeholder="Enter password">
       </div>
       <div style="display:flex;gap:8px;margin-top:14px">
@@ -621,6 +762,27 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       </div>
       <button class="btn primary" type="submit" style="width:100%;justify-content:center;margin-top:8px">Submit Access Request</button>
       <p style="font-size:12px;color:var(--ink3);margin-top:10px;text-align:center">New requests start in <strong>pending</strong> state until approved by the owner. For urgent access, email <a href="mailto:wasteofbyte@gmail.com" style="color:var(--ice)">wasteofbyte@gmail.com</a>.</p>
+    </form>
+
+    <!-- Forgot Password Form -->
+    <form id="forgotForm" style="display:none">
+      <div class="field">
+        <label for="forgotEmail">Email or User ID</label>
+        <input id="forgotEmail" type="text" required placeholder="Enter registered email or user id">
+      </div>
+      <div class="field">
+        <label for="forgotNewPass">New Password</label>
+        <input id="forgotNewPass" type="password" required minlength="4" placeholder="Enter new password">
+      </div>
+      <div class="field">
+        <label for="forgotConfirmPass">Confirm New Password</label>
+        <input id="forgotConfirmPass" type="password" required minlength="4" placeholder="Confirm new password">
+      </div>
+      <button class="btn primary" type="submit" style="width:100%;justify-content:center;margin-top:8px">Update Password</button>
+      <div style="text-align:center;margin-top:12px">
+        <button type="button" id="backToLoginFromForgot" class="btn" style="padding:6px 14px;font-size:12px">← Back to Sign In</button>
+      </div>
+      <p style="font-size:12px;color:var(--ink3);margin-top:10px;text-align:center">For instant password help or account recovery, email <a href="mailto:wasteofbyte@gmail.com" style="color:var(--ice)">wasteofbyte@gmail.com</a>.</p>
     </form>
 
     <!-- Sheet URL Config -->
@@ -806,10 +968,20 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     return str;
   }
 
+  const FREE_PREVIEW_IDS = ['m01', 'm02', 'm03', 'l01', 'mod01', 'mod02', 'mod03', 'lab01'];
+
   function isTrackAllowed(trackId) {
     if (!user || !user.allowedTracks || user.allowedTracks === 'ALL') return true;
     const list = String(user.allowedTracks).toLowerCase().split(',').map(s => s.trim());
     return list.includes('all') || list.includes(trackId.toLowerCase());
+  }
+
+  function isItemAllowed(item) {
+    if (user) {
+      return isTrackAllowed(item.track);
+    }
+    // When not logged in, allow the 4 free preview lessons
+    return FREE_PREVIEW_IDS.includes(item.id);
   }
 
   // Theme
@@ -964,14 +1136,17 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     const renderCard = item => {
       const isDone = progress.completedIds.includes(item.id);
       const isStar = progress.bookmarks.includes(item.id);
-      const allowed = isTrackAllowed(item.track);
+      const allowed = isItemAllowed(item);
+      const isPreviewFree = !user && FREE_PREVIEW_IDS.includes(item.id);
       const tIcon = (TRACK_LABELS[item.track] && TRACK_LABELS[item.track].icon) || '📄';
       return `
-        <article class="item-card ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked' : ''}" ${allowed ? `data-card-href="${item.href}"` : ''}>
+        <article class="item-card ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked is-preview-locked' : ''}" ${allowed ? `data-card-href="${item.href}"` : ''} data-item-id="${item.id}">
           <div class="item-stripe" style="background:${item.color}"></div>
           <div class="item-head">
             <span class="item-code badge-${item.track}">${tIcon} ${item.code}</span>
             <div class="item-actions">
+              ${isPreviewFree ? `<span class="preview-badge">Free Preview</span>` : ''}
+              ${!allowed && !user ? `<span class="tag q" style="font-size:10px;padding:2px 7px">🔒 Sign In</span>` : ''}
               <button class="topic-note-btn" type="button" data-topic="${item.code}: ${item.title}" title="Notes on ${item.title}">📝 Notes</button>
               <button class="icon-btn ${isStar ? 'star-on' : ''}" type="button" data-star="${item.id}" title="Bookmark">${isStar ? '★' : '☆'}</button>
               <button class="icon-btn ${isDone ? 'done-on' : ''}" type="button" data-done="${item.id}" title="Mark completed">${isDone ? '✓ Done' : 'Mark Done'}</button>
@@ -995,16 +1170,35 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
             <span class="item-meta">${item.meta}</span>
             ${allowed
               ? `<a class="open-link" href="${item.href}" data-open="${item.href}">Open →</a>`
-              : `<span class="item-meta">🔒 Track restricted</span>`
+              : (!user
+                  ? `<button class="btn primary lock-unlock-btn" type="button" data-unlock-title="${item.title}">🔒 Sign In to Unlock →</button>`
+                  : `<span class="item-meta">🔒 Track restricted</span>`
+                )
             }
           </div>
         </article>
       `;
     };
 
+    const previewBannerHtml = !user ? `
+      <div class="preview-mode-banner reveal" style="grid-column:1 / -1">
+        <div class="pmb-left">
+          <div class="pmb-icon">🎓</div>
+          <div>
+            <div class="pmb-title">Preview Mode Active · 4 Flagship Lessons Unlocked</div>
+            <div class="pmb-desc">Explore 4 free flagship lessons. Sign in or request learner access to unlock all 16 Snowflake modules, 15 guided Snowsight SQL worksheets, 2 query simulators, and 330+ interview Q&amp;As.</div>
+          </div>
+        </div>
+        <div class="pmb-actions">
+          <button class="btn primary" type="button" onclick="openModal('login')">🔐 Sign In to Unlock All</button>
+          <button class="btn" type="button" onclick="openModal('register')">Request Access</button>
+        </div>
+      </div>
+    ` : '';
+
     if (currentTrack === 'all') {
       const order = ['snowflake', 'labs', 'simulators', 'deepdives'];
-      grid.innerHTML = order.map(tk => {
+      grid.innerHTML = previewBannerHtml + order.map(tk => {
         const group = filtered.filter(i => i.track === tk);
         if (!group.length) return '';
         const meta = TRACK_LABELS[tk];
@@ -1017,7 +1211,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
         `;
       }).join('');
     } else {
-      grid.innerHTML = filtered.map(renderCard).join('');
+      grid.innerHTML = previewBannerHtml + filtered.map(renderCard).join('');
     }
 
     grid.querySelectorAll('[data-done]').forEach(btn => {
@@ -1058,6 +1252,23 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
           localStorage.setItem(LS_LAST_ITEM, href);
           window.location.href = href;
         }
+      };
+    });
+
+    grid.querySelectorAll('.item-card.is-preview-locked').forEach(card => {
+      card.onclick = e => {
+        if (e.target.closest('button, a')) return;
+        const title = card.querySelector('.item-title')?.textContent || 'this lesson';
+        openModal('login');
+        showMsg(`🔒 Please sign in or request access to unlock "${title}" and all 36 learning items!`, false);
+      };
+    });
+
+    grid.querySelectorAll('[data-unlock-title]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        openModal('login');
+        showMsg(`🔒 Please sign in or request access to unlock "${btn.dataset.unlockTitle}" and all 36 learning items!`, false);
       };
     });
 
@@ -1114,7 +1325,16 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
     document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
     document.getElementById('configForm').style.display = tab === 'config' ? 'block' : 'none';
+    const forgotForm = document.getElementById('forgotForm');
+    if (forgotForm) forgotForm.style.display = tab === 'forgot' ? 'block' : 'none';
     if (tab === 'config') document.getElementById('sheetUrlInput').value = getSheetUrl();
+    const modalTitle = document.getElementById('authModalTitle');
+    if (modalTitle) {
+      if (tab === 'forgot') modalTitle.textContent = 'Reset Password';
+      else if (tab === 'register') modalTitle.textContent = 'Request Learner Access';
+      else if (tab === 'config') modalTitle.textContent = 'Google Sheet Configuration';
+      else modalTitle.textContent = 'Sign In to SF_Prep';
+    }
   }
   function openModal(tab = 'login') {
     switchModalTab(tab);
@@ -1126,6 +1346,11 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
   document.getElementById('closeModalBtn').onclick = closeModal;
   modal.onclick = e => { if (e.target === modal) closeModal(); };
   document.getElementById('sheetConfigBtn').onclick = () => openModal('config');
+
+  const forgotPwLink = document.getElementById('forgotPwLink');
+  if (forgotPwLink) forgotPwLink.onclick = () => switchModalTab('forgot');
+  const backToLoginFromForgot = document.getElementById('backToLoginFromForgot');
+  if (backToLoginFromForgot) backToLoginFromForgot.onclick = () => switchModalTab('login');
 
   // Logout Confirmation Modal
   const logoutModal = document.getElementById('logoutModal');
@@ -1234,6 +1459,30 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       showMsg(err.message, true);
     }
   };
+
+  const forgotForm = document.getElementById('forgotForm');
+  if (forgotForm) {
+    forgotForm.onsubmit = async e => {
+      e.preventDefault();
+      clearMsg();
+      const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+      const newPass = document.getElementById('forgotNewPass').value;
+      const confirmPass = document.getElementById('forgotConfirmPass').value;
+      if (newPass !== confirmPass) {
+        showMsg('New passwords do not match. Please verify.', true);
+        return;
+      }
+      try {
+        const newPasswordHash = await sha256Hex(newPass);
+        const data = await callSheetApi({ action: 'forgotPassword', email, newPasswordHash });
+        if (!data.ok) { showMsg(data.error || 'Password reset failed.', true); return; }
+        showMsg(data.message || 'Password reset successful! Switching to sign in…', false);
+        setTimeout(() => switchModalTab('login'), 1800);
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    };
+  }
 
   document.getElementById('configForm').onsubmit = e => {
     e.preventDefault();
