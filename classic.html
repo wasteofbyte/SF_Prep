@@ -76,7 +76,7 @@ h1 .thin{font-weight:300;color:var(--ink2)}
   max-width:1200px;margin:0 auto 16px;padding:0 28px}
 .grid.wide{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 /* plain module cards */
-.card{display:block;border:1px solid var(--line);border-radius:14px;padding:22px 24px;
+.card{display:flex;flex-direction:column;height:100%;border:1px solid var(--line);border-radius:14px;padding:22px 24px;
   background:var(--card);text-decoration:none;color:var(--ink);transition:all .2s;position:relative;overflow:hidden}
 .card:hover{border-color:var(--ice);transform:translateY(-3px);box-shadow:0 12px 36px rgba(10,134,194,.13)}
 .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:3px 0 0 3px}
@@ -111,12 +111,14 @@ h1 .thin{font-weight:300;color:var(--ink2)}
 .tag.q{border-color:var(--amber);color:var(--amber);background:var(--amber-s)}
 .tag.s{border-color:var(--ice);color:var(--ice);background:var(--ice-s)}
 .tag.n{border-color:var(--violet);color:var(--violet);background:var(--violet-s)}
-.cta{font-family:var(--f-mono);font-size:11px;color:var(--ice);margin-top:16px;display:flex;align-items:center;gap:6px;font-weight:600}
+.cta{font-family:var(--f-mono);font-size:11px;color:var(--ice);margin-top:auto;padding-top:16px;display:flex;align-items:center;gap:6px;font-weight:600}
 .cta::after{content:"→";transition:transform .18s}
 .card:hover .cta::after{transform:translateX(5px)}
 /* compound card (deep-dive sets) */
 .card.compound{cursor:default}
 .card.compound:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.card.wide-suite{grid-column:1 / -1}
+.card.wide-suite .file-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
 .file-links{display:flex;flex-direction:column;gap:7px;margin-top:14px}
 .file-link{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:9px;
   background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2);
@@ -734,7 +736,18 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     <div class="cta">Launch S3 simulator</div>
   </a>
 
-  <div class="card compound perf" data-types="simulator lab">
+  <a class="card semi" href="airflow_simulator_FINAL.html" data-types="simulator lab">
+    <div class="card-num">APACHE AIRFLOW 3.1 SIMULATOR <span class="card-new">DAGS + XCOM</span></div>
+    <div class="card-title-row">
+      <div class="card-title">Apache Airflow 3.1 UI Simulator</div>
+      <button class="topic-note-btn" type="button" data-topic="Simulator: Apache Airflow 3.1" title="Notes on Airflow 3.1 Simulator">📝 Notes</button>
+    </div>
+    <div class="card-sub">Replica of Airflow 3.1 UI: unpause &amp; trigger DAGs, inspect Grid/Graph views, read task logs, check XCom values &amp; run daily retail ELT pipelines.</div>
+    <div class="card-meta"><span class="tag s">Airflow 3.1 UI</span><span class="tag n">Grid + Graph</span><span class="tag q">Logs + XCom</span></div>
+    <div class="cta">Launch Airflow simulator</div>
+  </a>
+
+  <div class="card compound wide-suite perf" data-types="simulator lab">
     <div class="card-num">DATABRICKS SUITE · 3 SIMULATORS <span class="card-new">DELTA · DLT · DBT</span></div>
     <div class="card-title-row">
       <div class="card-title">Databricks Lakehouse &amp; dbt</div>
@@ -754,17 +767,6 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       </a>
     </div>
   </div>
-
-  <a class="card semi" href="airflow_simulator_FINAL.html" data-types="simulator lab">
-    <div class="card-num">APACHE AIRFLOW 3.1 SIMULATOR <span class="card-new">DAGS + XCOM</span></div>
-    <div class="card-title-row">
-      <div class="card-title">Apache Airflow 3.1 UI Simulator</div>
-      <button class="topic-note-btn" type="button" data-topic="Simulator: Apache Airflow 3.1" title="Notes on Airflow 3.1 Simulator">📝 Notes</button>
-    </div>
-    <div class="card-sub">Replica of Airflow 3.1 UI: unpause &amp; trigger DAGs, inspect Grid/Graph views, read task logs, check XCom values &amp; run daily retail ELT pipelines.</div>
-    <div class="card-meta"><span class="tag s">Airflow 3.1 UI</span><span class="tag n">Grid + Graph</span><span class="tag q">Logs + XCom</span></div>
-    <div class="cta">Launch Airflow simulator</div>
-  </a>
 
 </div>
 
@@ -852,7 +854,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     </div>
   </div>
 
-  <div class="card compound deep-sqldeck" data-types="sqldeck learning guide lab">
+  <div class="card compound wide-suite deep-sqldeck" data-types="sqldeck learning guide lab">
     <div class="card-num">SQL MASTERY · 2 TOOLS</div>
     <div class="card-title-row">
       <div class="card-title">SQL Field Manual &amp; Interview Clues Deck</div>

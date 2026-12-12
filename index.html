@@ -369,7 +369,7 @@ header.topbar,.topbar{
 .sec-head p{font-size:14px;color:var(--ink2)}
 
 /* Learning Tracks Row */
-.tracks-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.tracks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .track-card{
   background:var(--card);border:1px solid var(--line2);border-radius:15px;padding:20px;
   cursor:pointer;transition:all .18s;position:relative;overflow:hidden;text-align:left;
@@ -405,12 +405,14 @@ header.topbar,.topbar{
 .search-box:focus{border-color:var(--ice);background:var(--card-solid)}
 
 /* Catalog Grid */
-.catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:stretch}
 .item-card{
-  background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;
+  background:var(--card);border:1px solid var(--line);border-radius:15px;padding:20px;height:100%;
   display:flex;flex-direction:column;gap:10px;transition:all .18s;position:relative;overflow:hidden;
   cursor:pointer;
 }
+.item-card.is-wide-suite{grid-column:1 / -1}
+.item-card.is-wide-suite .file-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
 .item-card:hover{border-color:var(--ice);transform:translateY(-2px);box-shadow:0 10px 30px rgba(10,134,194,.11)}
 .item-card.is-done{border-color:color-mix(in srgb,var(--teal) 50%,var(--line))}
 .item-card.is-locked{opacity:.72}
@@ -443,7 +445,7 @@ header.topbar,.topbar{
 .icon-btn.star-on{background:var(--amber-s);border-color:var(--amber);color:var(--amber)}
 .item-title{font-family:var(--f-head);font-size:17.5px;font-weight:700;line-height:1.25}
 .item-desc{font-size:13.5px;color:var(--ink2);line-height:1.5;flex:1}
-.item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line);margin-top:auto}
 .item-meta{font-family:var(--f-mono);font-size:11px;color:var(--ink3)}
 .open-link{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--ice);text-decoration:none}
 .open-link:hover{text-decoration:underline}
@@ -513,7 +515,7 @@ header.topbar,.topbar{
 footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font-family:var(--f-mono);
   border-top:1px solid var(--line);margin-top:56px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;line-height:1.6}
 
-@media(max-width:900px){.dash-card,.tools-grid{grid-template-columns:1fr}.dash-stats{justify-content:flex-start}.nav-links{display:none}}
+@media(max-width:900px){.dash-card,.tools-grid{grid-template-columns:1fr}.tracks-grid{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.dash-stats{justify-content:flex-start}.nav-links{display:none}}
 @media(max-width:600px){.topbar{padding:10px 16px;flex-wrap:wrap}.wrap{padding:0 16px}.search-box{width:100%}}
 </style>
 </head>
@@ -1047,11 +1049,12 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     { id: 'l14', track: 'labs', code: 'Lab 14', title: 'Data Sharing & Cross-Region Replication', desc: 'Shares, reader accounts & database replication groups.', meta: 'Real SQL · 15 steps', href: 'snowflake_learning_labs_FINAL.html#sharing', color: 'var(--teal)' },
     { id: 'l15', track: 'labs', code: 'Lab 15', title: 'Snowflake Cortex AI: AISQL, RAG & Agents', desc: 'LLM SQL functions, Cortex Search, Analyst & ML workflows.', meta: 'Real SQL · 18 steps', href: 'snowflake_learning_labs_FINAL.html#cortex_ai', color: 'var(--teal)' },
 
-    // Simulators (2)
+    // Simulators (4 cards: 3 single simulators on row 1 + wide Databricks Suite on row 2)
     { id: 's01', track: 'simulators', code: 'Simulator 01', title: 'Snowflake Query Backend Lab', desc: 'Step-by-step Cloud Services, Micro-partitions, Warehouse & Result Cache + WASM SQL Playground.', meta: '51 scenarios · 8 levels', href: 'snowflake_query_backend_lab_FINAL.html', color: 'var(--violet)' },
     { id: 's02', track: 'simulators', code: 'Simulator 02', title: 'AWS S3 Console, CloudShell & boto3', desc: 'Stateful S3 buckets, IAM/bucket policies, CLI, Python SDK & Snowpipe trigger lab.', meta: '21 labs · Time Machine', href: 'S3_Simulator_FINAL.html', color: 'var(--violet)' },
+    { id: 's04', track: 'simulators', extraTracks: ['datastack'], code: 'Simulator 03', title: 'Apache Airflow 3.1 UI Simulator', desc: 'Replica of Airflow 3.1 UI: unpause & trigger DAGs, inspect Grid/Graph views, task logs, XComs & retail ELT.', meta: 'Airflow 3.1 · DAGs · XCom', href: 'airflow_simulator_FINAL.html', color: 'var(--violet)' },
     {
-      id: 's03', track: 'simulators', extraTracks: ['datastack'], code: 'Simulator Suite · 3 Files',
+      id: 's03', track: 'simulators', extraTracks: ['datastack'], wideSuite: true, code: 'Simulator Suite · 3 Files',
       title: 'Databricks Lakehouse & dbt Suite',
       desc: 'Three interactive Databricks workspace simulators: ShopFlow 10-lab Medallion & MLflow, Urban Basket & MetroRide DLT + Genie (AlaSQL), and Databricks + dbt Retail Lakehouse.',
       meta: '3 simulators · Delta · DLT · dbt',
@@ -1064,7 +1067,6 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
         { type: 'SIM', cls: 'fl-sim', name: 'Databricks + dbt Retail Lakehouse — dbt models, Workflows & AI/BI', href: 'databricks_dbt_simulator_FINAL.html' }
       ]
     },
-    { id: 's04', track: 'simulators', extraTracks: ['datastack'], code: 'Simulator 04', title: 'Apache Airflow 3.1 UI Simulator', desc: 'Replica of Airflow 3.1 UI: unpause & trigger DAGs, inspect Grid/Graph views, task logs, XComs & retail ELT.', meta: 'Airflow 3.1 · DAGs · XCom', href: 'airflow_simulator_FINAL.html', color: 'var(--violet)' },
 
     // Deep-Dive Suites & SQL Mastery
     {
@@ -1376,7 +1378,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       const isPreviewFree = !user && FREE_PREVIEW_IDS.includes(item.id);
       const tIcon = (TRACK_LABELS[item.track] && TRACK_LABELS[item.track].icon) || '📄';
       return `
-        <article class="item-card ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked is-preview-locked' : ''}" ${allowed ? `data-card-href="${item.href}"` : ''} data-item-id="${item.id}">
+        <article class="item-card ${item.wideSuite ? 'is-wide-suite' : ''} ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked is-preview-locked' : ''}" ${allowed ? `data-card-href="${item.href}"` : ''} data-item-id="${item.id}">
           <div class="item-stripe" style="background:${item.color}"></div>
           <div class="item-head">
             <span class="item-code badge-${item.track}">${tIcon} ${item.code}</span>
