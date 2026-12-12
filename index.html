@@ -413,6 +413,8 @@ header.topbar,.topbar{
 }
 .item-card.is-wide-suite{grid-column:1 / -1}
 .item-card.is-wide-suite .file-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.item-card.is-wide-suite[data-suite-cols="2"] .file-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.item-card.is-wide-suite[data-suite-cols="2"] .file-links{grid-template-columns:1fr}}
 .item-card:hover{border-color:var(--ice);transform:translateY(-2px);box-shadow:0 10px 30px rgba(10,134,194,.11)}
 .item-card.is-done{border-color:color-mix(in srgb,var(--teal) 50%,var(--line))}
 .item-card.is-locked{opacity:.72}
@@ -444,7 +446,7 @@ header.topbar,.topbar{
 .icon-btn.done-on{background:var(--teal-s);border-color:var(--teal);color:var(--teal);font-weight:700}
 .icon-btn.star-on{background:var(--amber-s);border-color:var(--amber);color:var(--amber)}
 .item-title{font-family:var(--f-head);font-size:17.5px;font-weight:700;line-height:1.25}
-.item-desc{font-size:13.5px;color:var(--ink2);line-height:1.5;flex:1}
+.item-desc{font-size:13.5px;color:var(--ink2);line-height:1.5}
 .item-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line);margin-top:auto}
 .item-meta{font-family:var(--f-mono);font-size:11px;color:var(--ink3)}
 .open-link{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--ice);text-decoration:none}
@@ -1068,55 +1070,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       ]
     },
 
-    // Deep-Dive Suites & SQL Mastery
-    {
-      id: 'd01', track: 'deepdives', code: 'Deep Dive 01',
-      title: 'SnowSQL, Streams & Tasks',
-      desc: 'Internal staging with PUT, CSV COPY, standard & append-only streams, Task DAGs, nightly MERGE pipelines, schema drift, monitoring. 44-step hands-on lab with batch CSV data.',
-      meta: '44 lab steps · 174 Q&As · 22 quiz',
-      tags: [{ t: '44 lab steps', cls: 's' }, { t: '174 Q&As', cls: 'q' }, { t: '22 quiz', cls: '' }],
-      href: 'SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html',
-      color: 'var(--teal)',
-      files: [
-        { type: 'GUIDE', cls: 'fl-guide', name: 'Full Step-by-Step Guide — 44 steps, side nav, all SQL', href: 'SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html' },
-        { type: 'LAB', cls: 'fl-lab', name: 'Lab Step-by-Step Guide — checkpoints & pitfalls', href: 'SnowSQL_Streams_Tasks_Lab_Step_by_Step_Guide_FINAL.html' },
-        { type: 'SIM', cls: 'fl-sim', name: 'Lab Simulator — interactive terminal emulator', href: 'SnowSQL_Streams_Tasks_Lab_Simulator_FINAL.html' },
-        { type: 'VIS', cls: 'fl-vis', name: 'Visual Guide — diagrams, cheat sheet, self-quiz', href: 'SnowSQL_Streams_Tasks_Visual_Guide_FINAL.html' },
-        { type: 'Q&A', cls: 'fl-qa', name: 'Interview Q&A — 174 questions, filter by topic & level', href: 'SnowSQL_Streams_Tasks_Interview_QA_FINAL.html' }
-      ]
-    },
-    {
-      id: 'd02', track: 'deepdives', code: 'Deep Dive 02',
-      title: 'JSON S3 → Snowflake',
-      desc: 'External S3 stage, VARIANT, PARSE_JSON, colon/bracket paths, FLATTEN & LATERAL, snowpipe & stream automation, schema-on-read vs promoted columns.',
-      meta: '9 steps · 158 Q&As · 22 quiz',
-      tags: [{ t: '9 lab steps', cls: 's' }, { t: '158 Q&As', cls: 'q' }, { t: '22 quiz', cls: '' }],
-      href: 'JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html',
-      color: 'var(--amber)',
-      files: [
-        { type: 'LAB', cls: 'fl-lab', name: 'Lab Step-by-Step Guide — S3 stage, VARIANT & FLATTEN', href: 'JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html' },
-        { type: 'SIM', cls: 'fl-sim', name: 'Lab Simulator — interactive JSON & SQL workbench', href: 'JSON_S3_to_Snowflake_Lab_Simulator_FINAL.html' },
-        { type: 'VIS', cls: 'fl-vis', name: 'Visual Guide — architecture, cheat sheet & quiz', href: 'JSON_S3_to_Snowflake_Visual_Guide_FINAL.html' },
-        { type: 'Q&A', cls: 'fl-qa', name: 'Interview Q&A — 158 questions on semi-structured data', href: 'JSON_S3_to_Snowflake_Interview_QA_FINAL.html' }
-      ]
-    },
-    {
-      id: 'd03', track: 'deepdives', extraTracks: ['datastack', 'simulators'], code: 'Deep Dive 03 · 6 Files',
-      title: 'Snowflake + dbt Banking Pipeline',
-      desc: 'Complete BANKING_DB end-to-end suite: Snowsight (WASM SQL) + dbt Cloud + VS Code + AWS IAM simulator, 17-chapter dbt × Snowflake senior module, Backstage query explainer, WS03 Under the Hood, Banking Visual Guide & CREATE TABLE interactive guide.',
-      meta: '6 files · 12 worksheets · 17 dbt ch',
-      tags: [{ t: 'Snowflake+dbt Sim', cls: 's' }, { t: '17 dbt Chapters', cls: 'q' }, { t: '4 Visual Guides', cls: '' }],
-      href: 'Snowflake_dbt_Simulator_FINAL.html',
-      color: 'var(--ice)',
-      files: [
-        { type: 'SIM', cls: 'fl-sim', name: 'Snowflake + dbt Simulator — 12 worksheets, Snowsight, dbt Cloud, VS Code & AWS', href: 'Snowflake_dbt_Simulator_FINAL.html' },
-        { type: 'MODULE', cls: 'fl-guide', name: 'dbt × Snowflake Senior Module — 17 chapters, DAG selector, SQL lab & Q&A', href: 'dbt_Snowflake_Interview_Module_FINAL.html' },
-        { type: 'VIS', cls: 'fl-vis', name: 'Snowflake Backstage Explainer — animated query execution packet flow', href: 'Snowflake_Backstage_Explainer.html' },
-        { type: 'GUIDE', cls: 'fl-guide', name: 'Worksheet 03 · Under the Hood — Stage, Files, RAW, Stream & COPY', href: 'WS03_Under_The_Hood_FINAL.html' },
-        { type: 'VIS', cls: 'fl-vis', name: 'Banking Pipeline Visual Guide — Setup, RBAC, S3 integration & JSON', href: 'snowflake_visual_guide.html' },
-        { type: 'LAB', cls: 'fl-lab', name: 'CREATE TABLE Interactive Guide — 10-step DDL dissection', href: 'CREATE_TABLE_Interactive_Guide.html' }
-      ]
-    },
+    // Deep-Dive Suites & SQL Mastery (3 compact tools row 1 + wide horizontal suites below)
     {
       id: 'fb01', track: 'deepdives', code: 'Flashback',
       title: 'Quick Interview Flashback & Self Reality Check',
@@ -1143,6 +1097,54 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       tags: [{ t: '215+ Questions', cls: 's' }, { t: 'Active Recall', cls: 'q' }, { t: '🔀 Shuffle', cls: '' }],
       href: 'sql_clues_interview_deck.html',
       color: 'var(--amber)'
+    },
+    {
+      id: 'd01', track: 'deepdives', wideSuite: true, code: 'Deep Dive 01 · 5 Files',
+      title: 'SnowSQL, Streams & Tasks',
+      desc: 'Internal staging with PUT, CSV COPY, standard & append-only streams, Task DAGs, nightly MERGE pipelines, schema drift, monitoring. 44-step hands-on lab with batch CSV data.',
+      meta: '44 lab steps · 174 Q&As · 22 quiz',
+      tags: [{ t: '44 lab steps', cls: 's' }, { t: '174 Q&As', cls: 'q' }, { t: '22 quiz', cls: '' }],
+      href: 'SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html',
+      color: 'var(--teal)',
+      files: [
+        { type: 'GUIDE', cls: 'fl-guide', name: 'Full Step-by-Step Guide — 44 steps, side nav, all SQL', href: 'SnowSQL_Streams_Tasks_Step_by_Step_Guide_FINAL.html' },
+        { type: 'LAB', cls: 'fl-lab', name: 'Lab Step-by-Step Guide — checkpoints & pitfalls', href: 'SnowSQL_Streams_Tasks_Lab_Step_by_Step_Guide_FINAL.html' },
+        { type: 'SIM', cls: 'fl-sim', name: 'Lab Simulator — interactive terminal emulator', href: 'SnowSQL_Streams_Tasks_Lab_Simulator_FINAL.html' },
+        { type: 'VIS', cls: 'fl-vis', name: 'Visual Guide — diagrams, cheat sheet, self-quiz', href: 'SnowSQL_Streams_Tasks_Visual_Guide_FINAL.html' },
+        { type: 'Q&A', cls: 'fl-qa', name: 'Interview Q&A — 174 questions, filter by topic & level', href: 'SnowSQL_Streams_Tasks_Interview_QA_FINAL.html' }
+      ]
+    },
+    {
+      id: 'd02', track: 'deepdives', wideSuite: true, suiteCols: 2, code: 'Deep Dive 02 · 4 Files',
+      title: 'JSON S3 → Snowflake',
+      desc: 'External S3 stage, VARIANT, PARSE_JSON, colon/bracket paths, FLATTEN & LATERAL, snowpipe & stream automation, schema-on-read vs promoted columns.',
+      meta: '9 steps · 158 Q&As · 22 quiz',
+      tags: [{ t: '9 lab steps', cls: 's' }, { t: '158 Q&As', cls: 'q' }, { t: '22 quiz', cls: '' }],
+      href: 'JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html',
+      color: 'var(--amber)',
+      files: [
+        { type: 'LAB', cls: 'fl-lab', name: 'Lab Step-by-Step Guide — S3 stage, VARIANT & FLATTEN', href: 'JSON_S3_to_Snowflake_Lab_Step_by_Step_Guide_FINAL.html' },
+        { type: 'SIM', cls: 'fl-sim', name: 'Lab Simulator — interactive JSON & SQL workbench', href: 'JSON_S3_to_Snowflake_Lab_Simulator_FINAL.html' },
+        { type: 'VIS', cls: 'fl-vis', name: 'Visual Guide — architecture, cheat sheet & quiz', href: 'JSON_S3_to_Snowflake_Visual_Guide_FINAL.html' },
+        { type: 'Q&A', cls: 'fl-qa', name: 'Interview Q&A — 158 questions on semi-structured data', href: 'JSON_S3_to_Snowflake_Interview_QA_FINAL.html' }
+      ]
+    },
+    {
+      id: 'd03', track: 'deepdives', extraTracks: ['datastack', 'simulators'], wideSuite: true, code: 'Deep Dive 03 · 6 Files',
+      title: 'Snowflake + dbt Banking Pipeline',
+      desc: 'Complete BANKING_DB end-to-end suite: Snowsight (WASM SQL) + dbt Cloud + VS Code + AWS IAM simulator, 17-chapter dbt × Snowflake senior module, Backstage query explainer, WS03 Under the Hood, Banking Visual Guide & CREATE TABLE interactive guide.',
+      meta: '6 files · 12 worksheets · 17 dbt ch',
+      tags: [{ t: 'Snowflake+dbt Sim', cls: 's' }, { t: '17 dbt Chapters', cls: 'q' }, { t: '4 Visual Guides', cls: '' }],
+      href: 'Snowflake_dbt_Simulator_FINAL.html',
+      color: 'var(--ice)',
+      files: [
+        { type: 'SIM', cls: 'fl-sim', name: 'Snowflake + dbt Simulator — 12 worksheets, Snowsight, dbt Cloud, VS Code & AWS', href: 'Snowflake_dbt_Simulator_FINAL.html' },
+        { type: 'MODULE', cls: 'fl-guide', name: 'dbt × Snowflake Senior Module — 17 chapters, DAG selector, SQL lab & Q&A', href: 'dbt_Snowflake_Interview_Module_FINAL.html' },
+        { type: 'VIS', cls: 'fl-vis', name: 'Snowflake Backstage Explainer — animated query execution packet flow', href: 'Snowflake_Backstage_Explainer.html' },
+        { type: 'GUIDE', cls: 'fl-guide', name: 'Worksheet 03 · Under the Hood — Stage, Files, RAW, Stream & COPY', href: 'WS03_Under_The_Hood_FINAL.html' },
+        { type: 'VIS', cls: 'fl-vis', name: 'Banking Pipeline Visual Guide — Setup, RBAC, S3 integration & JSON', href: 'snowflake_visual_guide.html' },
+        { type: 'LAB', cls: 'fl-lab', name: 'CREATE TABLE Interactive Guide — 10-step DDL dissection', href: 'CREATE_TABLE_Interactive_Guide.html' }
+      ]
     }
   ];
 
@@ -1378,7 +1380,7 @@ footer{padding:38px 28px;text-align:center;color:var(--ink3);font-size:12px;font
       const isPreviewFree = !user && FREE_PREVIEW_IDS.includes(item.id);
       const tIcon = (TRACK_LABELS[item.track] && TRACK_LABELS[item.track].icon) || '📄';
       return `
-        <article class="item-card ${item.wideSuite ? 'is-wide-suite' : ''} ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked is-preview-locked' : ''}" ${allowed ? `data-card-href="${item.href}"` : ''} data-item-id="${item.id}">
+        <article class="item-card ${item.wideSuite ? 'is-wide-suite' : ''} ${isDone ? 'is-done' : ''} ${!allowed ? 'is-locked is-preview-locked' : ''}" ${item.suiteCols ? `data-suite-cols="${item.suiteCols}"` : ''} ${allowed ? `data-card-href="${item.href}"` : ''} data-item-id="${item.id}">
           <div class="item-stripe" style="background:${item.color}"></div>
           <div class="item-head">
             <span class="item-code badge-${item.track}">${tIcon} ${item.code}</span>

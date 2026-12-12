@@ -119,6 +119,8 @@ h1 .thin{font-weight:300;color:var(--ink2)}
 .card.compound:hover{transform:none;box-shadow:none;border-color:var(--line)}
 .card.wide-suite{grid-column:1 / -1}
 .card.wide-suite .file-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.card.wide-suite[data-suite-cols="2"] .file-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.card.wide-suite[data-suite-cols="2"] .file-links{grid-template-columns:1fr}}
 .file-links{display:flex;flex-direction:column;gap:7px;margin-top:14px}
 .file-link{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:9px;
   background:var(--card2);border:1px solid var(--line);font-size:13px;color:var(--ink2);
@@ -773,7 +775,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
 <div class="sec-div"><h2>Deep-Dive Topic Labs &amp; SQL Mastery</h2><span>Multi-file practice sets · Simulator · Step-by-step · Q&amp;A · Visual guides</span></div>
 <div class="grid wide">
 
-  <div class="card compound deep-sql" data-types="guide lab simulator">
+  <div class="card compound wide-suite deep-sql" data-types="guide lab simulator">
     <div class="card-num">DEEP DIVE 01 · 5 FILES</div>
     <div class="card-title-row">
       <div class="card-title">SnowSQL, Streams &amp; Tasks</div>
@@ -800,7 +802,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     </div>
   </div>
 
-  <div class="card compound deep-json" data-types="guide lab simulator">
+  <div class="card compound wide-suite deep-json" data-suite-cols="2" data-types="guide lab simulator">
     <div class="card-num">DEEP DIVE 02 · 4 FILES</div>
     <div class="card-title-row">
       <div class="card-title">JSON S3 → Snowflake</div>
@@ -824,7 +826,7 @@ footer{padding:36px 28px;text-align:center;color:var(--ink3);font-size:12px;font
     </div>
   </div>
 
-  <div class="card compound iac" data-types="learning guide lab simulator">
+  <div class="card compound wide-suite iac" data-types="learning guide lab simulator">
     <div class="card-num">DEEP DIVE 03 · 6 FILES <span class="card-new">SNOWFLAKE + DBT</span></div>
     <div class="card-title-row">
       <div class="card-title">Snowflake + dbt Banking Pipeline</div>
