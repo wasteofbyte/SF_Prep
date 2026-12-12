@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowflake Backstage — what happens when you click Run</title>
+<style>
+:root{
+  --blue:#29b5e8; --blue-d:#1a7fb0; --navy:#11567f; --ink:#1b2430; --muted:#5f6b7a; --line:#e3e7ec; --bg:#f4f7fa; --panel:#fff;
+  --ok:#1f9d55; --ok-bg:#e4f6ec; --err:#d23f3f; --err-bg:#fde8e8; --warn:#c07a00; --warn-bg:#fff3d6;
+  --brain:#7c4dff; --brain-bg:#f1ecff; --muscle:#ff7a1a; --muscle-bg:#fff1e6; --memory:#0f9d8a; --memory-bg:#e3f7f4; --aws:#ff9900; --aws-bg:#fff6e5;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+button{font-family:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono)}
+.hidden{display:none!important}
+
+/* ---------- layout ---------- */
+#top{height:58px;background:linear-gradient(90deg,#0d2238,#11567f);color:#fff;display:flex;align-items:center;gap:14px;padding:0 18px;position:sticky;top:0;z-index:20}
+#top .logo{font-size:22px}
+#top h1{font-size:16px;margin:0;font-weight:700}
+#top h1 small{display:block;font-weight:400;font-size:11.5px;color:#a9c7de}
+#top .sp{flex:1}
+#prog{width:240px;height:8px;background:#ffffff22;border-radius:6px;overflow:hidden}
+#prog div{height:100%;background:var(--blue);width:0;transition:width .3s}
+#progtxt{font-size:12px;color:#cfe3f2;min-width:90px;text-align:right}
+.topbtn{background:#ffffff18;border:1px solid #ffffff30;color:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px}
+.topbtn:hover{background:#ffffff2a}
+
+#wrap{display:grid;grid-template-columns:265px minmax(0,1fr) 370px;height:calc(100vh - 58px)}
+#side{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:10px 0 30px}
+#main{overflow:auto;padding:16px 18px 40px}
+#right{background:#fff;border-left:1px solid var(--line);overflow:auto;display:flex;flex-direction:column}
+@media (max-width:1250px){#wrap{grid-template-columns:230px minmax(0,1fr)} #right{grid-column:1 / -1;border-left:none;border-top:1px solid var(--line)} #wrap{height:auto} #side,#main{max-height:none}}
+
+/* ---------- sidebar ---------- */
+.ch{margin:2px 0}
+.chh{display:flex;align-items:center;gap:8px;padding:8px 14px;font-weight:700;font-size:12.5px;color:#34414f;cursor:pointer;user-select:none}
+.chh:hover{background:#f3f7fa}
+.chh .num{background:#e8eef4;color:#3b4b5c;border-radius:6px;font-size:11px;padding:2px 6px;font-family:var(--mono)}
+.chh .arr{margin-left:auto;color:#9aa6b2;font-size:10px;transition:transform .2s}
+.ch.open .arr{transform:rotate(90deg)}
+.stl{display:none}
+.ch.open .stl{display:block}
+.st{padding:6px 14px 6px 34px;font-size:12.5px;color:#4a5866;cursor:pointer;display:flex;gap:7px;align-items:flex-start;line-height:1.35;border-left:3px solid transparent}
+.st:hover{background:#f3f7fa}
+.st.on{background:#e6f4fb;color:#0d4f75;border-left-color:var(--blue);font-weight:600}
+.st .ck{width:15px;flex:none;color:#b8c2cc}
+.st.done .ck{color:var(--ok)}
+.st .star{color:#f0a500}
+
+/* ---------- main cards ---------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px #0000000a}
+.crumb{font-size:12px;color:var(--muted);margin-bottom:4px}
+.crumb b{color:var(--navy)}
+h2.title{margin:0 0 6px;font-size:20px;line-height:1.3}
+.feat{display:inline-block;background:#fff4d1;color:#8a5a00;border:1px solid #f3d27a;font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+.plain{font-size:14.5px;line-height:1.6;color:#2b3846}
+.plain p{margin:6px 0}
+.analogy{display:flex;gap:12px;background:linear-gradient(90deg,#fff8e8,#fffdf6);border:1px solid #f6e2b0;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13.5px;line-height:1.5}
+.analogy .ic{font-size:26px;line-height:1}
+.takeaways{margin:10px 0 0;padding:0;list-style:none}
+.takeaways li{padding:4px 0 4px 24px;position:relative;font-size:13.5px;line-height:1.45}
+.takeaways li:before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:800}
+
+.sqlbox{background:#0f1b2a;color:#e6edf3;border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:13px;line-height:1.6;white-space:pre;overflow:auto;position:relative}
+.sqlbox .kw{color:#7cc7ff}
+.sqlbox .cm{color:#7f8fa3;font-style:italic}
+.sqlbox .str{color:#ffd28a}
+.sqlbox .term{border-bottom:2px dotted #ffd84d;cursor:pointer;border-radius:3px;padding:0 1px;transition:background .15s}
+.sqlbox .term:hover,.sqlbox .term.sel{background:#ffd84d33}
+.sqlhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sqlhead .lbl{font-weight:700;font-size:13px}
+.sqlhead .hint{font-size:12px;color:var(--muted)}
+.explain{margin-top:10px;background:#fffbea;border:1px solid #f3e3a1;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5;min-height:44px}
+.explain .w{font-family:var(--mono);font-weight:700;color:#7a4b00;background:#ffefb8;padding:1px 6px;border-radius:5px}
+.explain.empty{color:#8a8064;font-style:italic}
+
+/* ---------- diagram ---------- */
+.diagcard{padding:10px 12px 12px}
+.diaghead{display:flex;align-items:center;gap:10px;margin:2px 4px 6px}
+.diaghead .lbl{font-weight:700}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin-left:auto;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+svg#diag{width:100%;height:auto;display:block}
+.nd rect.box{transition:all .25s}
+.nd.active rect.box{stroke-width:3.5!important;filter:url(#glow)}
+.nd.visited rect.box{stroke-width:2.2}
+.nd.dim{opacity:.55}
+.nd text{pointer-events:none}
+#packet{transition:none}
+.trail{stroke-dasharray:6 6;animation:dash 1s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.pulse{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ---------- narration ---------- */
+.narr{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px}
+@media (max-width:900px){.narr{grid-template-columns:1fr}}
+.hops{list-style:none;margin:0;padding:0;counter-reset:h}
+.hops li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:8px;font-size:12.5px;color:#8a95a1;cursor:pointer;line-height:1.35}
+.hops li .b{flex:none;width:20px;height:20px;border-radius:50%;background:#eef1f4;color:#7a8794;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.hops li.past{color:#3d4a57}
+.hops li.past .b{background:var(--ok-bg);color:var(--ok)}
+.hops li.cur{background:#e6f4fb;color:#0d4f75;font-weight:600}
+.hops li.cur .b{background:var(--blue);color:#fff}
+.hops li:hover{background:#f3f7fa}
+.hopdetail{border-radius:12px;padding:14px 16px;border:1px solid var(--line);background:#fbfcfd;min-height:150px}
+.hopdetail .where{font-size:11.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin-bottom:4px}
+.hopdetail h3{margin:0 0 6px;font-size:17px}
+.hopdetail .d{font-size:14px;line-height:1.6;color:#2b3846}
+.hopdetail .d code{background:#eef2f6;padding:1px 5px;border-radius:4px;font-size:12.5px}
+.hopdetail.start{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:linear-gradient(135deg,#f3fbff,#fff)}
+.result{margin-top:12px;border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:pre-wrap}
+.result.ok{background:var(--ok-bg);color:#14532d;border:1px solid #bfe6cf}
+.result.err{background:var(--err-bg);color:#8b1c1c;border:1px solid #f2c4c4}
+.result.warn{background:var(--warn-bg);color:#6e4700;border:1px solid #f1d891}
+.result .rt{font-family:-apple-system,Segoe UI,sans-serif;font-weight:700;font-size:12px;display:block;margin-bottom:3px}
+
+.ctrl{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:9px;font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f2f5f8}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-size:14.5px;padding:10px 18px;box-shadow:0 2px 8px #29b5e855}
+.btn.pri:hover{background:var(--blue-d)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.nextwhat{font-size:12.5px;color:var(--muted)}
+.nextwhat b{color:var(--navy)}
+.kbdh{font-size:11.5px;color:#98a3ae;margin-left:auto}
+.kbd{font-family:var(--mono);font-size:11px;border:1px solid #cfd6de;border-bottom-width:2px;border-radius:4px;padding:0 5px;background:#fff}
+.scen-banner{background:#f1ecff;border:1px solid #d8cbff;color:#46289e;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.scen-banner button{margin-left:auto}
+
+/* ---------- right panel ---------- */
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.tab{flex:1;padding:11px 4px;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;position:relative}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--navy);border-bottom-color:var(--blue)}
+.tab .dot{position:absolute;top:7px;right:10px;width:7px;height:7px;border-radius:50%;background:#ff694b}
+.pane{padding:14px 16px 30px;font-size:13px}
+.pane h4{margin:4px 0 8px;font-size:13px;color:#34414f}
+.sess{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;background:#f6f9fb;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;margin-bottom:12px}
+.sess span:nth-child(odd){color:var(--muted)}
+.sess span:nth-child(even){font-family:var(--mono);font-weight:600}
+.tree{font-size:12.5px;line-height:1.75}
+.tree .n{display:flex;align-items:center;gap:6px;padding:0 6px;border-radius:6px;white-space:nowrap}
+.tree .n .bd{font-size:10.5px;background:#eef1f4;color:#55616e;border-radius:10px;padding:0 7px;margin-left:auto;font-family:var(--mono)}
+.tree .kids{margin-left:16px;border-left:1px dashed #d5dde5;padding-left:6px}
+.tree .n.new{background:#e4f6ec;animation:flash 1.4s ease 2}
+.tree .n.chg{background:#fff3d6;animation:flash 1.4s ease 2}
+.tree .n.new:after{content:"NEW";font-size:9.5px;font-weight:800;color:#fff;background:var(--ok);border-radius:4px;padding:0 4px;margin-left:4px}
+.tree .n.chg:after{content:"CHANGED";font-size:9.5px;font-weight:800;color:#fff;background:var(--warn);border-radius:4px;padding:0 4px;margin-left:4px}
+@keyframes flash{50%{box-shadow:0 0 0 3px #29b5e855}}
+.tree .grp{color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:6px}
+.empty{color:#9aa5b0;font-style:italic}
+.note{background:#eef7fc;border:1px solid #cfe7f5;border-radius:9px;padding:8px 10px;font-size:12.5px;line-height:1.5;margin:10px 0}
+.note.warn{background:var(--warn-bg);border-color:#f1d891}
+table.dt{border-collapse:collapse;width:100%;font-size:12px;margin:6px 0 10px}
+table.dt th{background:#f1f5f8;text-align:left;padding:5px 7px;border:1px solid var(--line);font-family:var(--mono);font-size:11.5px;color:#34414f}
+table.dt td{padding:4px 7px;border:1px solid var(--line);font-family:var(--mono);font-size:11.5px}
+table.dt tr.hl td{background:#fff3d6}
+table.dt caption{caption-side:top;text-align:left;font-weight:700;font-size:12px;padding-bottom:4px;color:#34414f}
+.raw{background:#f6f8fa;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;line-height:1.5}
+.arrowdown{text-align:center;color:var(--blue);font-size:18px;margin:2px 0}
+.colcard{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin:6px 0;font-size:12.5px;line-height:1.45}
+.colcard b.mono{color:var(--navy)}
+.scen{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer;transition:all .15s;font-size:13px;line-height:1.45}
+.scen:hover{border-color:var(--blue);background:#f6fbfe}
+.scen.on{border-color:var(--brain);background:var(--brain-bg)}
+.scen .q{font-weight:700;margin-bottom:3px}
+.scen .tag{font-size:10.5px;font-weight:800;border-radius:4px;padding:1px 6px;margin-right:6px}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.err{background:var(--err-bg);color:var(--err)}.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.quiz{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.quiz .q{font-weight:700;margin-bottom:8px;font-size:13.5px;line-height:1.4}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;margin:5px 0;font-size:13px;line-height:1.35}
+.opt:hover{background:#f4f8fb}
+.opt.right{background:var(--ok-bg);border-color:#9fdbb7;color:#14532d;font-weight:600}
+.opt.wrong{background:var(--err-bg);border-color:#f2b8b8;color:#8b1c1c}
+.why{font-size:12.5px;line-height:1.5;margin-top:6px;padding:8px 10px;border-radius:8px;background:#f6f9fb}
+.pipeline{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin:10px 0}
+.pipe{flex:1;min-width:110px;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4;border:1px solid var(--line);background:#fff}
+.pipe b{display:block;font-size:13px;margin-bottom:2px}
+.pipe.on{box-shadow:0 0 0 3px #29b5e866;border-color:var(--blue)}
+.pipearrow{display:flex;align-items:center;color:var(--blue);font-weight:800}
+.layers3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.layers3 div{border-radius:10px;padding:10px;font-size:12.5px;line-height:1.45}
+.layers3 b{display:block;font-size:13.5px;margin-bottom:3px}
+
+:root{
+  --sf-bg:#F2F6FA;--sf-card:#FFFFFF;--sf-card2:#E9EFF5;--sf-ink:#0B1B2B;--sf-ink2:#46596B;--sf-ink3:#7F90A2;
+  --sf-line:rgba(11,27,43,.11);--sf-line2:rgba(11,27,43,.22);
+  --ice:#0A86C2;--ice-s:#DCEFF9;--teal:#0B8A6A;--teal-s:#DAF3EB;
+  --amber:#B86F00;--amber-s:#FFF0D4;--violet:#6D28D9;--violet-s:rgba(109,40,217,.10);
+  --red:#C93C3C;--red-s:#FCE4E4;--grid:rgba(10,134,194,.055);
+  --f-head:"Space Grotesk",sans-serif;--f-body:"IBM Plex Sans",sans-serif;--f-mono:"JetBrains Mono",monospace;
+}
+[data-theme="dark"]{
+  --sf-bg:#07111C;--sf-card:#0F1D2C;--sf-card2:#16293B;--sf-ink:#E5EDF5;--sf-ink2:#9DB0C3;--sf-ink3:#687D91;
+  --sf-line:rgba(229,237,245,.10);--sf-line2:rgba(229,237,245,.22);
+  --ice:#4CC3F0;--ice-s:rgba(76,195,240,.13);--teal:#3FD3A8;--teal-s:rgba(63,211,168,.13);
+  --amber:#FFB938;--amber-s:rgba(255,185,56,.13);--violet:#A78BFA;--violet-s:rgba(167,139,250,.13);
+  --red:#FF7070;--red-s:rgba(255,112,112,.14);--grid:rgba(76,195,240,.045);
+}
+header.topbar#sfTopBar{
+  position:sticky !important;top:0 !important;z-index:99999 !important;flex:0 0 auto;
+  display:flex;align-items:center;gap:10px;padding:8px 20px;
+  border-bottom:1px solid var(--sf-line);background:var(--sf-card);
+  color:var(--sf-ink);backdrop-filter:saturate(1.4) blur(12px);
+  font-family:var(--f-body);flex-wrap:wrap;
+}
+header.topbar#sfTopBar .sf-mod-pill{
+  font-family:var(--f-mono);font-size:11.5px;font-weight:700;
+  color:var(--ice);background:var(--ice-s);border:1px solid rgba(10,134,194,.25);
+  padding:4px 11px;border-radius:99px;white-space:nowrap;
+}
+header.topbar#sfTopBar .sf-sp{flex:1;min-width:8px}
+header.topbar#sfTopBar .theme{
+  border:1px solid var(--sf-line2);background:var(--sf-card2);color:var(--sf-ink);
+  border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:var(--f-body);white-space:nowrap;transition:all .15s;
+}
+header.topbar#sfTopBar .theme:hover{border-color:var(--ice);color:var(--ice)}
+@media(max-width:720px){
+  header.topbar#sfTopBar{padding:7px 12px;gap:6px}
+  header.topbar#sfTopBar .sf-mod-pill{display:none}
+}
+
+/* SF_Prep Light & Dark Theme Sync for Snowflake Backstage Explainer */
+:root{
+  --bg:var(--sf-bg); --panel:var(--sf-card); --ink:var(--sf-ink); --muted:var(--sf-ink2); --line:var(--sf-line);
+  --blue:var(--ice); --blue-d:var(--ice); --navy:var(--ice);
+  --card:var(--sf-card); --card2:var(--sf-card2); --line2:var(--sf-line2); --ink2:var(--sf-ink2); --ink3:var(--sf-ink3);
+}
+[data-theme="dark"]{
+  --bg:#07111C; --panel:#0F1D2C; --ink:#E5EDF5; --muted:#9DB0C3; --line:rgba(229,237,245,.12);
+  --blue:#4CC3F0; --blue-d:#4CC3F0; --navy:#4CC3F0;
+  --ok:#3FD3A8; --ok-bg:rgba(63,211,168,.14); --err:#FF7070; --err-bg:rgba(255,112,112,.14);
+  --warn:#FFB938; --warn-bg:rgba(255,185,56,.14);
+  --brain:#A78BFA; --brain-bg:rgba(167,139,250,.14); --muscle:#FB923C; --muscle-bg:rgba(251,146,60,.14);
+  --memory:#3FD3A8; --memory-bg:rgba(63,211,168,.14); --aws:#FFB938; --aws-bg:rgba(255,185,56,.14);
+  --card:#0F1D2C; --card2:#16293B; --line2:rgba(229,237,245,.22); --ink2:#9DB0C3; --ink3:#687D91;
+}
+body{display:flex;flex-direction:column;height:100vh;font-family:var(--f-body) !important;background:var(--bg) !important;color:var(--ink) !important}
+#top{position:relative !important;top:auto !important;z-index:10 !important;flex:0 0 auto;height:auto !important;min-height:54px;padding:6px 18px !important}
+#wrap{flex:1;min-height:0;height:auto !important}
+#side, #right, .card, .hopdetail, .opt, .pipe, .colcard, .scen, .quiz{background:var(--panel) !important;color:var(--ink) !important;border-color:var(--line) !important}
+.plain, .hopdetail .d, .analogy, table.dt td{color:var(--ink) !important}
+table.dt th, .raw, .why, .hopdetail .d code{background:var(--sf-card2) !important;color:var(--ink) !important}
+[data-theme="dark"] .analogy{background:rgba(255,185,56,.10) !important;border-color:rgba(255,185,56,.3) !important}
+[data-theme="dark"] .explain{background:rgba(255,185,56,.12) !important;border-color:rgba(255,185,56,.3) !important;color:var(--ink) !important}
+[data-theme="dark"] .explain .w{background:rgba(255,185,56,.25) !important;color:#FFB938 !important}
+[data-theme="dark"] .chh, [data-theme="dark"] .st, [data-theme="dark"] .hops li{color:var(--ink2) !important}
+[data-theme="dark"] .chh:hover, [data-theme="dark"] .st:hover, [data-theme="dark"] .hops li:hover{background:var(--sf-card2) !important}
+[data-theme="dark"] .st.on, [data-theme="dark"] .hops li.cur{background:var(--ice-s) !important;color:var(--ice) !important}
+
+
+[data-theme="dark"] .tabs{background:var(--sf-card) !important;border-color:var(--sf-line) !important}
+[data-theme="dark"] .tab{color:var(--sf-ink2) !important}
+[data-theme="dark"] .tab.on{color:var(--ice) !important;border-bottom-color:var(--ice) !important}
+[data-theme="dark"] .sess{background:var(--sf-card2) !important;border-color:var(--sf-line2) !important;color:var(--sf-ink) !important}
+[data-theme="dark"] .sess span:nth-child(odd){color:var(--sf-ink2) !important}
+[data-theme="dark"] .sess span:nth-child(even){color:var(--sf-ink) !important}
+[data-theme="dark"] .btn{background:var(--sf-card2) !important;color:var(--sf-ink) !important;border-color:var(--sf-line2) !important}
+[data-theme="dark"] .btn.pri{background:var(--ice) !important;color:#04121f !important;border-color:var(--ice) !important}
+[data-theme="dark"] .kbd{background:var(--sf-card2) !important;color:var(--sf-ink) !important;border-color:var(--sf-line2) !important}
+[data-theme="dark"] .tree .n.chg{background:rgba(255,185,56,.18) !important}
+[data-theme="dark"] table.dt tr.hl td{background:rgba(255,185,56,.18) !important}
+[data-theme="dark"] .opt.right{background:rgba(63,211,168,.16) !important;border-color:var(--teal) !important;color:#3FD3A8 !important}
+[data-theme="dark"] .opt.wrong{background:rgba(255,112,112,.16) !important;border-color:var(--red) !important;color:#FF7070 !important}
+[data-theme="dark"] .colcard b.mono{color:var(--ice) !important}
+[data-theme="dark"] svg#diag .nd rect.box{fill:#16293B !important}
+[data-theme="dark"] svg#diag #dyn-wh rect{fill:#1E3248 !important;stroke:#3b526b !important}
+[data-theme="dark"] svg#diag #dyn-storage rect{fill:#132A38 !important;stroke:#3FD3A8 !important}
+[data-theme="dark"] svg#diag #dyn-storage text{fill:#9FE1CB !important}
+[data-theme="dark"] svg#diag #dyn-you g, [data-theme="dark"] svg#diag #dyn-s3 g, [data-theme="dark"] svg#diag #dyn-consumer g{fill:#CBD5E1 !important}
+[data-theme="dark"] .hopdetail{background:var(--sf-card2) !important}
+[data-theme="dark"] .nd text{fill:#E5EDF5 !important}
+[data-theme="dark"] rect.cs-outer{fill:#131b2e !important;stroke:#7c4dff !important}
+[data-theme="dark"] #diag text[fill="#5b34d6"]{fill:#A78BFA !important}
+
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+<link rel="stylesheet" href="notes.css?v=2">
+</head>
+<body>
+<header class="topbar" id="sfTopBar">
+  <a class="sf-topbar-home-btn" href="index.html" title="Back to SF Knowledge Base" aria-label="Home">🏠</a>
+  <span class="sf-mod-pill">Interactive Explainer · Snowflake Backstage</span>
+  <div class="sf-sp"></div>
+  <button class="top-notes-nav-btn" type="button" onclick="openTopicNotes('Explainer: Snowflake Backstage')" title="Notes for Explainer: Snowflake Backstage">📝 Notes</button>
+  <button class="theme" id="themeBtn" type="button">Dark / light</button>
+</header>
+
+<div id="top">
+  <div class="logo">❄️</div>
+  <h1>Snowflake Backstage<small>See what happens inside Snowflake after you click ▶ Run, one step at a time</small></h1>
+  <div class="sp"></div>
+  <div id="prog"><div></div></div>
+  <div id="progtxt"></div>
+  <button class="topbtn" id="resetBtn" title="Clear the green check marks">↺ Reset progress</button>
+</div>
+
+<div id="wrap">
+  <nav id="side"></nav>
+  <main id="main">
+    <div class="card" id="stepCard"></div>
+    <div class="card" id="sqlCard"></div>
+    <div class="card diagcard">
+      <div class="diaghead">
+        <span class="lbl">🔭 Inside Snowflake — follow the blue dot</span>
+        <div class="legend">
+          <span><i style="background:var(--brain)"></i>Brain (Cloud Services)</span>
+          <span><i style="background:var(--muscle)"></i>Muscle (Warehouse)</span>
+          <span><i style="background:var(--memory)"></i>Memory (Storage)</span>
+          <span><i style="background:var(--aws)"></i>Outside (AWS / others)</span>
+        </div>
+      </div>
+      <div id="scenBanner"></div>
+      <svg id="diag" viewBox="0 0 900 430"></svg>
+    </div>
+    <div class="card">
+      <div class="narr">
+        <ol class="hops" id="hops"></ol>
+        <div>
+          <div class="hopdetail" id="hopDetail"></div>
+          <div class="ctrl">
+            <button class="btn" id="prevBtn">⟵ Back</button>
+            <button class="btn" id="playBtn">▶ Auto-play</button>
+            <button class="btn pri" id="nextBtn">Next ⟶</button>
+            <span class="nextwhat" id="nextWhat"></span>
+            <span class="kbdh"><span class="kbd">←</span> <span class="kbd">→</span> to move · <span class="kbd">space</span> auto-play</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside id="right">
+    <div class="tabs" id="tabs"></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   1. Small helpers
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const clone = o => JSON.parse(JSON.stringify(o));
+function T(cols, rows, caption, hlRow){
+  return '<table class="dt">' + (caption ? '<caption>' + caption + '</caption>' : '') +
+    '<tr>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>' +
+    rows.map((r,i) => '<tr' + (hlRow === i ? ' class="hl"' : '') + '>' + r.map(v => '<td>' + (v === null ? '<span class="empty">NULL</span>' : esc(v)) + '</td>').join('') + '</tr>').join('') +
+    (rows.length ? '' : '<tr><td colspan="' + cols.length + '" class="empty" style="text-align:center;padding:10px">0 rows — the table is empty</td></tr>') +
+    '</table>';
+}
+const RAWBOX = s => '<div class="raw">' + esc(s) + '</div>';
+const DOWN = t => '<div class="arrowdown">⬇ ' + (t || '') + '</div>';
+
+const MCC_ROWS = [
+  ['5411','Grocery','LOW'],['5812','Restaurants','LOW'],['5541','Fuel','LOW'],['5732','Electronics','MEDIUM'],
+  ['5999','Online Retail','MEDIUM'],['4111','Transit','LOW'],['4900','Utilities','LOW'],['4829','Money Transfer','HIGH'],
+  ['6051','Crypto Exchange','HIGH'],['7995','Gambling','HIGH'],['6011','ATM Cash','MEDIUM'],['6012','Payroll & Deposits','LOW']
+];
+const MCC_CSV = 'MCC,CATEGORY,RISK_LEVEL\n' + MCC_ROWS.map(r => r.join(',')).join('\n');
+
+/* state helpers used by step.apply() */
+function sch(s, db, schema){ s.dbs[db] = s.dbs[db] || {}; s.dbs[db][schema] = s.dbs[db][schema] || {}; return s.dbs[db][schema]; }
+function put(s, schema, name, o){ sch(s, 'BANKING_DB', schema)[name] = o; }
+function rows(s, schema, name, n){ s.dbs.BANKING_DB[schema][name].rows = n; }
+
+/* =====================================================================
+   2. Node descriptions for the diagram
+   ===================================================================== */
+const NODES = {
+  you:      {x:18,  y:12,  w:160, h:112, layer:'you',    label:'🧑‍💻 You',            sub:'Worksheet'},
+  parser:   {x:214, y:52,  w:72,  h:62,  layer:'brain',  label:'Parser',           sub:'reads SQL'},
+  security: {x:290, y:52,  w:72,  h:62,  layer:'brain',  label:'Security',         sub:'roles check'},
+  optimizer:{x:366, y:52,  w:72,  h:62,  layer:'brain',  label:'Optimizer',        sub:'makes plan'},
+  metadata: {x:442, y:52,  w:72,  h:62,  layer:'brain',  label:'Metadata',         sub:'the catalog'},
+  cache:    {x:518, y:52,  w:72,  h:62,  layer:'brain',  label:'Result',           sub:'cache'},
+  sched:    {x:594, y:52,  w:72,  h:62,  layer:'brain',  label:'Scheduler',        sub:'tasks / clock'},
+  wh:       {x:200, y:160, w:480, h:100, layer:'muscle', label:'⚙️ Virtual Warehouse ETL_WH', sub:'the compute — the servers that do the heavy lifting'},
+  storage:  {x:200, y:300, w:480, h:115, layer:'memory', label:'🗄 Snowflake Storage', sub:'tables live here as compressed micro-partitions'},
+  s3:       {x:712, y:150, w:172, h:120, layer:'aws',    label:'☁️ AWS S3 bucket',  sub:'demo-bank-landing-zone'},
+  consumer: {x:712, y:300, w:172, h:115, layer:'aws',    label:'👥 Other users',    sub:'BI tools · roles · partners'}
+};
+const LAYER_COLORS = {you:['#11567f','#e6f4fb'], brain:['#7c4dff','#f1ecff'], muscle:['#ff7a1a','#fff1e6'], memory:['#0f9d8a','#e3f7f4'], aws:['#e08600','#fff6e5']};
+const WHERE = {you:'You / your worksheet', parser:'Cloud Services → Parser', security:'Cloud Services → Security (RBAC)', optimizer:'Cloud Services → Optimizer',
+  metadata:'Cloud Services → Metadata catalog', cache:'Cloud Services → Result cache', sched:'Cloud Services → Scheduler', wh:'Compute → Virtual Warehouse',
+  storage:'Storage layer', s3:'Outside Snowflake → AWS S3', consumer:'Outside → other users / accounts'};
+
+/* =====================================================================
+   3. The lesson content: chapters and steps
+   Each step:
+     ch, title, sql, terms:[[word, explanation]], plain(html), analogy, takeaways[]
+     flow:[{n:node, t:title, d:detail, wh:'RUNNING'|'SUSPENDED'|'RESUMING', commit:true, res:{k,text}}]
+     apply(state)   -> how the account changes
+     preview(html)  -> Data tab
+     whatif:[{q, tag, desc, flow}]  quiz:[{q, o:[], a, why}]
+   ===================================================================== */
+const CHAPTERS = [
+  {id:'c0', num:'00', name:'Start here: the big picture'},
+  {id:'c1', num:'01', name:'Environment setup'},
+  {id:'c2', num:'02', name:'Security, roles & S3 access'},
+  {id:'c3', num:'03', name:'Stage, files & raw tables'},
+  {id:'c4', num:'04', name:'COPY INTO options lab'},
+  {id:'c5', num:'05', name:'Stored proc #1: load raw'},
+  {id:'c6', num:'06', name:'Stored proc #2: build core'},
+  {id:'c7', num:'07', name:'Day 2: incremental load'},
+  {id:'c8', num:'08', name:'Tasks: automate it'},
+  {id:'c9', num:'09', name:'Performance & Time Travel'},
+  {id:'c10',num:'10', name:'Delivery: views, unload, share'}
+];
+
+const INIT = {
+  session:{role:'PUBLIC', wh:'COMPUTE_WH', db:'(none)', schema:'(none)'},
+  warehouses:{COMPUTE_WH:'XSMALL · SUSPENDED'},
+  integrations:{}, roles:{}, futureGrants:[], shares:{},
+  dbs:{}
+};
+
+const STEPS = [
+/* ---------------------------------------------------------------- 00 */
+{ ch:'c0', title:'Welcome! How to use this explainer', sql:null,
+  plain:`<p>You type SQL in a Snowflake worksheet and click <b>▶ Run</b>. A second later you see <i>"Table successfully created"</i>. But what actually happened in between?</p>
+  <p>This page lets you <b>slow time down</b>. Every time you click <b>Next ⟶</b> the <span style="color:var(--blue);font-weight:700">blue dot</span> moves to the next part of Snowflake that touches your query, and the box below explains what that part is doing.</p>
+  <p><b>Try it now:</b> click <b>Next ⟶</b> to take a short tour of Snowflake's 3 layers.</p>
+  <div class="layers3">
+    <div style="background:var(--brain-bg)"><b style="color:var(--brain)">🧠 Cloud Services</b>The <b>brain</b>. Understands your SQL, checks permissions, remembers every table's definition. Always on.</div>
+    <div style="background:var(--muscle-bg)"><b style="color:var(--muscle)">💪 Virtual Warehouse</b>The <b>muscle</b>. Rented servers that read and crunch the data. You pay for them only while they run.</div>
+    <div style="background:var(--memory-bg)"><b style="color:var(--memory)">🗄 Storage</b>The <b>memory</b>. Where table data actually sits, as small compressed files called micro-partitions.</div>
+  </div>`,
+  analogy:['🍽️','Think of Snowflake as a <b>restaurant</b>. The <b>brain</b> is the manager who takes your order and checks your membership card. The <b>warehouse</b> is the kitchen staff who cook, and you only pay them while they are cooking. <b>Storage</b> is the pantry where all the ingredients are kept.'],
+  takeaways:['Use the right-hand tabs: <b>Account</b> shows which objects exist, <b>Data</b> shows rows before and after, <b>What if?</b> lets you try mistakes, and <b>Quiz</b> checks what you learned.','Steps marked ⭐ are explained in extra detail, including your <code>MERCHANT_CATEGORIES</code> example.'],
+  flow:[
+    {n:'you', t:'This is you', d:'You and your worksheet. Every query starts here. The worksheet also remembers your <b>session context</b>: the role you are using, the warehouse, and the current database and schema.'},
+    {n:'parser', t:'The brain: Cloud Services', d:'The purple boxes are all part of <b>Cloud Services</b>, the brain of Snowflake. It reads your SQL (<b>Parser</b>), checks you are allowed to run it (<b>Security</b>), plans the fastest way to run it (<b>Optimizer</b>), keeps the list of every object (<b>Metadata</b>), remembers recent answers (<b>Result cache</b>) and runs things on a timer (<b>Scheduler</b>).'},
+    {n:'metadata', t:'Metadata = the catalog', d:'This is like a library\'s card catalog. It knows that a table called <code>MERCHANT_CATEGORIES</code> exists, which columns it has, who owns it, and where its data files are. <b>Many commands (CREATE, GRANT, USE…) only ever touch this box.</b>'},
+    {n:'wh', t:'The muscle: Virtual Warehouse', d:'When real data must be read or written (SELECT, COPY, MERGE…), Snowflake needs servers. A <b>warehouse</b> is a group of servers you rent by the second. It can be <b>SUSPENDED</b> (off, costs 0) or <b>RUNNING</b> (on, costs credits).', wh:'RUNNING'},
+    {n:'storage', t:'The memory: Storage', d:'Table data is kept here as compressed, column-by-column files called <b>micro-partitions</b>. Storage is separate from compute, so you can keep terabytes stored while no warehouse is running.', wh:'SUSPENDED'},
+    {n:'s3', t:'Outside Snowflake: AWS S3', d:'Your bank\'s raw files (CSV, JSON, Parquet) arrive in an <b>Amazon S3 bucket</b>. Snowflake does not own this bucket. In chapter 02 we give Snowflake safe permission to read from it.'},
+    {n:'consumer', t:'Outside: the people who use the data', d:'At the end of the pipeline, BI dashboards, read-only roles and partner companies read the finished data. Chapter 10 covers them.', res:{k:'ok', text:'Tour finished! Click Next ⟶ to see the whole pipeline in one picture.'}}
+  ],
+  apply:s=>{} },
+
+{ ch:'c0', title:'The whole pipeline in one picture', sql:null,
+  plain:`<p>Your simulator builds a small <b>banking data pipeline</b>. Raw files land in S3, and step by step they become clean, trustworthy tables that a dashboard can use:</p>
+  <div class="pipeline">
+    <div class="pipe" id="p1"><b>☁️ S3 files</b>customers.csv, accounts.csv, txn.json, merchant_categories.csv</div><div class="pipearrow">→</div>
+    <div class="pipe" id="p2"><b>RAW schema</b>Exact copy of the files. <i>"Data as received."</i> (ch. 03–05)</div><div class="pipearrow">→</div>
+    <div class="pipe" id="p3"><b>CORE schema</b>Cleaned, de-duplicated, with history and fraud scores. (ch. 06–07)</div><div class="pipearrow">→</div>
+    <div class="pipe" id="p4"><b>REPORTING</b>Secure views for BI and partners. (ch. 10)</div>
+  </div>
+  <p><b>Where does <code>MERCHANT_CATEGORIES</code> fit?</b> It is a small <b>lookup table</b>: 12 rows that say which merchant category code (MCC) is risky. For example, <code>4829 = Money Transfer = HIGH</code>. Later, the fraud rules join every transaction to this table to decide <i>"is this merchant risky?"</i></p>`,
+  analogy:['🏭','Like a <b>factory line</b>: raw material arrives (S3) → goes into the receiving dock as-is (RAW) → gets cleaned and assembled (CORE) → packed and shipped to customers (REPORTING).'],
+  takeaways:['RAW = untouched copy. CORE = business logic. REPORTING = what people consume.','The ETL schema stores the machinery: stored procedures, tasks and the audit tables.'],
+  flow:[
+    {n:'s3', t:'1. Files arrive in S3', d:'Every morning the bank\'s systems drop new files into the bucket: <code>customers_2024_01_01.csv</code>, <code>txn_2024_01_01.json</code>, plus a reference file <code>merchant_categories.csv</code>.'},
+    {n:'wh', t:'2. COPY INTO loads them', d:'A warehouse reads the files and writes them into <b>RAW</b> tables. This happens in chapters 03–05.', wh:'RUNNING'},
+    {n:'storage', t:'3. RAW → CORE', d:'Stored procedures transform RAW into CORE: customer history (SCD2), account upserts (MERGE), transactions from a stream, and fraud alerts that use <code>MERCHANT_CATEGORIES</code>.'},
+    {n:'sched', t:'4. Tasks run it daily', d:'Instead of clicking Run every morning, <b>Tasks</b> (chapter 08) run the procedures automatically at 6 AM.', wh:'SUSPENDED'},
+    {n:'consumer', t:'5. People consume it', d:'Secure views, exports and data shares deliver the result (chapter 10).', res:{k:'ok', text:'Ready! Next ⟶ starts chapter 01, the very first SQL statement.'}}
+  ],
+  apply:s=>{} },
+
+/* ---------------------------------------------------------------- 01 */
+{ ch:'c1', title:'USE ROLE SYSADMIN — put on the right ID badge', sql:`USE ROLE SYSADMIN;`,
+  terms:[['USE ROLE','Switches the <b>role</b> your session uses. In Snowflake you never get permissions directly as a person. Permissions are given to <b>roles</b>, and you "wear" one role at a time.'],['SYSADMIN','A built-in role meant for <b>creating</b> warehouses, databases, schemas and tables. Best practice: build things with SYSADMIN, not ACCOUNTADMIN (the super-admin).']],
+  plain:`<p>Before creating anything, we switch to the <b>SYSADMIN</b> role. Everything you create from now on will be <b>owned</b> by SYSADMIN.</p>`,
+  analogy:['🪪','In an office you might hold several ID badges: visitor, employee, server room. <code>USE ROLE</code> = choosing which badge to wear right now. Doors (objects) open only if the badge you are wearing is allowed.'],
+  takeaways:['Permissions belong to roles, and users are granted roles.','The role you are wearing when you CREATE something becomes its <b>owner</b>.','No warehouse is needed. This is pure brain work.'],
+  flow:[
+    {n:'you', t:'You click Run', d:'The worksheet sends the text <code>USE ROLE SYSADMIN;</code> to Snowflake.'},
+    {n:'parser', t:'Parser understands the command', d:'It recognises a <b>session command</b>. Nothing will be created; only your session settings will change.'},
+    {n:'security', t:'"Is LEARNER allowed to use SYSADMIN?"', d:'Security checks that the role SYSADMIN has been <b>granted to your user</b> (LEARNER). If it hasn\'t, you get <code>Requested role \'SYSADMIN\' is not assigned to the executing user</code>.'},
+    {n:'you', t:'Session updated', d:'Your session now wears the SYSADMIN badge. Look at the <b>Account</b> tab on the right: the session role changed. The warehouse never woke up.', commit:true, res:{k:'ok', text:'Statement executed successfully.'}}
+  ],
+  apply:s=>{ s.session.role='SYSADMIN'; },
+  quiz:[{q:'Does USE ROLE start a warehouse?', o:['Yes, every query needs a warehouse','No, it only changes your session, which is Cloud Services work'], a:1, why:'Only commands that read or write table data need a warehouse. USE, CREATE, GRANT and SHOW are handled by the brain (Cloud Services).'}] },
+
+{ ch:'c1', title:'CREATE WAREHOUSE ETL_WH — rent some muscle', sql:
+`CREATE WAREHOUSE IF NOT EXISTS ETL_WH
+  WITH WAREHOUSE_SIZE = 'XSMALL'
+  AUTO_SUSPEND = 60          -- seconds of idle time before it suspends
+  AUTO_RESUME = TRUE         -- wakes up automatically on the next query
+  INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'Compute for ELT, stored procedures and dbt';`,
+  terms:[['CREATE WAREHOUSE','Defines a new <b>virtual warehouse</b>: a cluster of compute servers that Snowflake will start for you when needed.'],['IF NOT EXISTS','"Only create it if it is not already there." Running the script twice does not fail or change anything.'],['WAREHOUSE_SIZE','How many servers. XSMALL = 1 credit/hour, SMALL = 2, MEDIUM = 4… Each size up doubles power and cost.'],['AUTO_SUSPEND = 60','After 60 seconds with no queries, switch the servers <b>off</b> so you stop paying.'],['AUTO_RESUME = TRUE','When a query needs the warehouse, switch it <b>on</b> automatically. No manual start is needed.'],['INITIALLY_SUSPENDED','Create it in the OFF state, so creating it costs nothing.']],
+  plain:`<p>This statement only <b>writes a definition</b>: "there is a warehouse called ETL_WH, size XSMALL, sleeps after 60 seconds". No servers start yet, because of <code>INITIALLY_SUSPENDED = TRUE</code>.</p>`,
+  analogy:['🚕','Like saving a <b>taxi company\'s number</b> in your phone. Saving it costs nothing. You only pay when a taxi is actually driving you (RUNNING), and it leaves 60 seconds after you get out (AUTO_SUSPEND).'],
+  takeaways:['A warehouse holds <b>no data</b>. It is only compute.','SUSPENDED = 0 credits. RUNNING = billed per second (minimum 60 s each time it starts).','Storage and compute are separate, so you can have many warehouses reading the same tables.'],
+  flow:[
+    {n:'you', t:'You click Run', d:'SQL text plus session context (role SYSADMIN) is sent to Snowflake.'},
+    {n:'parser', t:'Parse the options', d:'Reads each option: size XSMALL, auto-suspend 60, auto-resume true, initially suspended. A typo such as <code>WAREHOUSE_SIZ</code> would fail here with a syntax error.'},
+    {n:'security', t:'Can SYSADMIN create warehouses?', d:'Yes. SYSADMIN has the account-level <b>CREATE WAREHOUSE</b> privilege by default.'},
+    {n:'metadata', t:'"Does ETL_WH already exist?"', d:'Metadata checks the name. It doesn\'t exist yet, so <code>IF NOT EXISTS</code> lets it continue. It saves the definition and makes SYSADMIN the <b>owner</b>.', commit:true},
+    {n:'wh', t:'The warehouse box appears, switched OFF', d:'ETL_WH now exists but is <b>SUSPENDED</b>: no servers, no cost. It will wake up the first time a query needs it, thanks to AUTO_RESUME.', wh:'SUSPENDED'},
+    {n:'you', t:'Done', d:'Snowflake answers immediately. Creating it took no compute.', res:{k:'ok', text:'Warehouse ETL_WH successfully created.'}}
+  ],
+  apply:s=>{ s.warehouses.ETL_WH='XSMALL · SUSPENDED'; },
+  whatif:[
+    {q:'What if I run the same statement a second time?', tag:'ok', desc:'IF NOT EXISTS protects you.', flow:[
+      {n:'parser', t:'Parse', d:'Same statement as before.'},
+      {n:'metadata', t:'ETL_WH already exists', d:'Because of <code>IF NOT EXISTS</code>, Snowflake simply skips creating it. Nothing is changed, not even the size.', res:{k:'ok', text:'ETL_WH already exists, statement succeeded.'}}]},
+    {q:'What if I remove INITIALLY_SUSPENDED?', tag:'warn', desc:'The default is FALSE.', flow:[
+      {n:'metadata', t:'Definition saved', d:'Same as before…'},
+      {n:'wh', t:'Warehouse starts immediately', d:'Without INITIALLY_SUSPENDED the warehouse starts RUNNING straight away and bills at least 60 seconds, then suspends after 60 idle seconds. That is a small cost, but a wasted one.', wh:'RUNNING', res:{k:'warn', text:'Warehouse ETL_WH successfully created.  (…and it is running — billing has started)'}}]}
+  ],
+  quiz:[{q:'You create an XSMALL warehouse with INITIALLY_SUSPENDED = TRUE and never use it. What does it cost?', o:['1 credit per hour','Nothing','A one-time setup fee'], a:1, why:'A suspended warehouse has no running servers. You pay only for RUNNING time.'}] },
+
+{ ch:'c1', title:'CREATE DATABASE + 4 SCHEMAS — build the cupboard and drawers', sql:
+`CREATE DATABASE IF NOT EXISTS BANKING_DB COMMENT = 'Retail banking demo (fictional data)';
+
+CREATE SCHEMA IF NOT EXISTS BANKING_DB.RAW       COMMENT = 'Landing layer - data exactly as received';
+CREATE SCHEMA IF NOT EXISTS BANKING_DB.CORE      COMMENT = 'Conformed layer built by stored procedures';
+CREATE SCHEMA IF NOT EXISTS BANKING_DB.ETL       COMMENT = 'Procedures, tasks, control & audit tables';
+CREATE SCHEMA IF NOT EXISTS BANKING_DB.REPORTING COMMENT = 'Delivery layer for BI / consumers';`,
+  terms:[['CREATE DATABASE','A <b>database</b> is the top-level container for your data. It holds schemas.'],['CREATE SCHEMA','A <b>schema</b> is a folder inside a database. It holds tables, views, stages, procedures… Full name: <code>DATABASE.SCHEMA.OBJECT</code>.'],['BANKING_DB.RAW','A <b>2-part name</b>: database BANKING_DB, schema RAW.'],['COMMENT','A free-text note saved with the object. It helps your teammates.']],
+  plain:`<p>Snowflake organises everything in 3 levels: <b>Database → Schema → Object</b>. We create one database and four schemas. Each schema is one stage of the pipeline.</p>
+  <p>All five statements are <b>metadata only</b>: no data and no warehouse.</p>`,
+  analogy:['🗄️','A database is a <b>cupboard</b>, schemas are its <b>drawers</b> (RAW, CORE, ETL, REPORTING), and tables are the <b>folders</b> you put inside a drawer. Your full address will be <code>BANKING_DB.RAW.MERCHANT_CATEGORIES</code>, i.e. cupboard → drawer → folder.'],
+  takeaways:['Every object has a 3-part name: DATABASE.SCHEMA.OBJECT.','Snowflake also creates PUBLIC and INFORMATION_SCHEMA schemas in every new database automatically.','CREATE DATABASE also switches your session to that database.'],
+  flow:[
+    {n:'you', t:'Run 5 statements', d:'With "Run all", the worksheet sends them one after another. Each is a separate query in Query History.'},
+    {n:'parser', t:'Parse each one', d:'Recognises CREATE DATABASE and CREATE SCHEMA, with their names and comments.'},
+    {n:'security', t:'Privilege check', d:'SYSADMIN has <b>CREATE DATABASE</b> on the account. Once it creates BANKING_DB it <b>owns</b> it, so it is also allowed to create schemas inside.'},
+    {n:'metadata', t:'Write the catalog entries', d:'Metadata records BANKING_DB plus RAW, CORE, ETL and REPORTING, all owned by SYSADMIN. Snowflake also creates <code>PUBLIC</code> and <code>INFORMATION_SCHEMA</code> automatically. Look at the Account tab.', commit:true},
+    {n:'storage', t:'Storage: still empty', d:'Empty databases and schemas take no storage. They are just names in the catalog.'},
+    {n:'you', t:'Done', d:'Your session\'s current database became BANKING_DB, because CREATE DATABASE does that automatically.', res:{k:'ok', text:'Database BANKING_DB successfully created.\nSchema RAW successfully created.\nSchema CORE successfully created.\nSchema ETL successfully created.\nSchema REPORTING successfully created.'}}
+  ],
+  apply:s=>{ ['RAW','CORE','ETL','REPORTING'].forEach(x=>sch(s,'BANKING_DB',x)); s.session.db='BANKING_DB'; s.session.schema='PUBLIC'; },
+  quiz:[{q:'What is the full (3-part) name of your table once it is created in the RAW schema?', o:['RAW.MERCHANT_CATEGORIES','BANKING_DB.RAW.MERCHANT_CATEGORIES','ETL_WH.RAW.MERCHANT_CATEGORIES'], a:1, why:'DATABASE.SCHEMA.OBJECT. Warehouses are compute and never appear in a table name.'}] },
+
+{ ch:'c1', title:'USE WAREHOUSE / USE SCHEMA — set your "current folder"', sql:
+`USE WAREHOUSE ETL_WH;
+USE SCHEMA BANKING_DB.RAW;`,
+  terms:[['USE WAREHOUSE','Chooses which warehouse will run queries that need compute. It does <b>not</b> start it.'],['USE SCHEMA','Sets the current database <b>and</b> schema. From now on, a short name like <code>MERCHANT_CATEGORIES</code> means <code>BANKING_DB.RAW.MERCHANT_CATEGORIES</code>.']],
+  plain:`<p>This is like <code>cd</code> on a computer: we move "into" BANKING_DB.RAW. This matters later. When you write <code>RAW.MERCHANT_CATEGORIES</code>, Snowflake fills in the missing database from here.</p>`,
+  analogy:['📂','Like opening a folder in Finder. Once you are inside <i>Documents/RAW</i>, you can say "open MERCHANT_CATEGORIES" without typing the full path.'],
+  takeaways:['Session context = role + warehouse + database + schema.','Short names are completed using the current database and schema.'],
+  flow:[
+    {n:'parser', t:'Two session commands', d:'Neither creates anything; both change your session.'},
+    {n:'security', t:'Usage check', d:'SYSADMIN needs <b>USAGE</b> on ETL_WH and on BANKING_DB and RAW. It owns all of them, so the check passes.'},
+    {n:'you', t:'Session updated', d:'Look at the session box on the right: warehouse ETL_WH, database BANKING_DB, schema RAW. The warehouse is still SUSPENDED; selecting it does not start it.', commit:true, res:{k:'ok', text:'Statement executed successfully.\nStatement executed successfully.'}}
+  ],
+  apply:s=>{ s.session.wh='ETL_WH'; s.session.db='BANKING_DB'; s.session.schema='RAW'; } },
+
+{ ch:'c1', title:'CREATE FILE FORMAT — save the "how to read this file" rules', sql:
+`CREATE OR REPLACE FILE FORMAT BANKING_DB.RAW.FF_CSV
+  TYPE = CSV
+  FIELD_DELIMITER = ','
+  SKIP_HEADER = 1
+  FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+  NULL_IF = ('NULL', '')
+  EMPTY_FIELD_AS_NULL = TRUE;
+
+CREATE OR REPLACE FILE FORMAT BANKING_DB.RAW.FF_JSON
+  TYPE = JSON
+  STRIP_OUTER_ARRAY = TRUE;
+
+CREATE OR REPLACE FILE FORMAT BANKING_DB.RAW.FF_PARQUET TYPE = PARQUET;`,
+  terms:[['FILE FORMAT','A saved set of <b>reading rules</b> for files. It never changes the file. It only tells Snowflake how to interpret it.'],['SKIP_HEADER = 1','Ignore the first line (the column names).'],['FIELD_DELIMITER',"Which character separates columns. Here it is a comma."],['FIELD_OPTIONALLY_ENCLOSED_BY','Values may be wrapped in double quotes, so <code>"Brooks, Jr."</code> stays <b>one</b> value even though it contains a comma.'],['NULL_IF',"Treat the text NULL or an empty string as SQL NULL (no value)."],['STRIP_OUTER_ARRAY','For a JSON file that is one big <code>[ ... ]</code> array, make each element its own row.']],
+  plain:`<p>Files are just text (or binary). Snowflake needs to know: <i>where does one column end? Is there a header? What counts as empty?</i> A file format saves those answers under a name, so later we can just say <code>FILE_FORMAT = RAW.FF_CSV</code>.</p>`,
+  analogy:['📖','Like the <b>instructions for reading a recipe card</b>: "skip the title line, ingredients are separated by commas, quoted text stays together". The card itself is not changed.'],
+  takeaways:['A file format = reading rules, stored as metadata.','The MERCHANT_CATEGORIES load will use FF_CSV to skip the header and split by commas.'],
+  preview:`<h4>What FF_CSV does when Snowflake reads a file</h4>${RAWBOX('CUSTOMER_ID,FIRST_NAME,LAST_NAME,...     ← header (skipped)\nC1016,Hayden,"Brooks, Jr.",...,800,VERIFIED')}${DOWN('read with FF_CSV')}${T(['$1','$2','$3','…','$10'],[['C1016','Hayden','Brooks, Jr.','…','800']])}<div class="note">The comma inside the quotes is kept, because <code>FIELD_OPTIONALLY_ENCLOSED_BY</code>. Columns have no names yet, only positions <code>$1, $2…</code></div>
+  <h4>What STRIP_OUTER_ARRAY does</h4>${RAWBOX('[ {"txn_id":"TXN-0000318",...}, {"txn_id":"TXN-0000311",...}, … 318 objects ]')}${DOWN()}<div class="note">Without it: <b>1 row</b> holding the whole array.<br>With it: <b>318 rows</b>, one per transaction.</div>`,
+  flow:[
+    {n:'parser', t:'Parse 3 statements', d:'Each defines a named set of reading options.'},
+    {n:'security', t:'Privilege check', d:'SYSADMIN owns schema RAW, so it may create file formats there.'},
+    {n:'metadata', t:'Save the rules', d:'FF_CSV, FF_JSON and FF_PARQUET are stored as <b>objects in schema RAW</b>. No file is read yet.', commit:true},
+    {n:'you', t:'Done', d:'See the Data tab for a before/after of what these rules do to a file.', res:{k:'ok', text:'File format FF_CSV successfully created.\nFile format FF_JSON successfully created.\nFile format FF_PARQUET successfully created.'}}
+  ],
+  apply:s=>{ put(s,'RAW','FF_CSV',{type:'FILE FORMAT'}); put(s,'RAW','FF_JSON',{type:'FILE FORMAT'}); put(s,'RAW','FF_PARQUET',{type:'FILE FORMAT'}); } },
+
+/* ---------------------------------------------------------------- 02 */
+{ ch:'c2', title:'CREATE STORAGE INTEGRATION — a safe key to the S3 bucket', sql:
+`USE ROLE ACCOUNTADMIN;
+
+CREATE OR REPLACE STORAGE INTEGRATION S3_BANK_INT
+  TYPE = EXTERNAL_STAGE
+  STORAGE_PROVIDER = 'S3'
+  ENABLED = TRUE
+  STORAGE_AWS_ROLE_ARN = 'arn:aws:iam::123456789012:role/snowflake-s3-reader'
+  STORAGE_ALLOWED_LOCATIONS = ('s3://demo-bank-landing-zone/', 's3://demo-bank-exports/');`,
+  terms:[['ACCOUNTADMIN','The top admin role. Only it (by default) may create <b>integrations</b>, because they connect Snowflake to the outside world.'],['STORAGE INTEGRATION','An account-level object that says: "Snowflake may enter this AWS role, and only these buckets". <b>No AWS passwords or keys are stored.</b>'],['STORAGE_AWS_ROLE_ARN','The ID of the IAM role in AWS that Snowflake will "assume" (temporarily become) to read files.'],['STORAGE_ALLOWED_LOCATIONS','A whitelist. Even with the role, Snowflake may only touch these bucket paths.']],
+  plain:`<p>Our files are in AWS, not in Snowflake. Snowflake needs <b>permission</b> to read them. The secure way is an integration: AWS trusts Snowflake to borrow a specific IAM role, so nobody has to paste secret keys into SQL.</p>`,
+  analogy:['🏢','Your company (AWS) gives a <b>delivery company (Snowflake) a visitor pass</b> that works only for the loading dock (the allowed buckets). The pass is tied to the delivery company\'s own ID, so a copied pass is useless to anyone else.'],
+  takeaways:['Integrations live at the <b>account</b> level, not inside a database.','The handshake has 2 sides: Snowflake (this step) and the AWS trust policy (next step).'],
+  flow:[
+    {n:'security', t:'USE ROLE ACCOUNTADMIN', d:'We switch to the admin badge, because SYSADMIN cannot create integrations.'},
+    {n:'parser', t:'Parse the integration', d:'Type external stage, provider S3, role ARN and allowed locations.'},
+    {n:'security', t:'ACCOUNTADMIN → allowed', d:'Creating integrations needs the <b>CREATE INTEGRATION</b> privilege, which ACCOUNTADMIN has.'},
+    {n:'metadata', t:'Save it, plus a Snowflake identity', d:'Snowflake stores the definition <b>and generates two things for your account</b>: an AWS IAM user ARN (Snowflake\'s "who am I") and an <b>external ID</b> (a secret handshake word). We will copy both to AWS next.', commit:true},
+    {n:'s3', t:'S3 is not contacted yet', d:'Nothing has talked to AWS yet. Until AWS trusts Snowflake\'s identity, any attempt to read the bucket would get "Access Denied".'},
+    {n:'you', t:'Done', d:'Integration created.', res:{k:'ok', text:'Integration S3_BANK_INT successfully created.'}}
+  ],
+  apply:s=>{ s.session.role='ACCOUNTADMIN'; s.integrations.S3_BANK_INT='S3 · ENABLED'; } },
+
+{ ch:'c2', title:'DESC INTEGRATION + AWS trust policy — finish the handshake', sql:
+`-- Copy STORAGE_AWS_IAM_USER_ARN and STORAGE_AWS_EXTERNAL_ID from this output
+-- into the IAM role trust policy  ->  open the "AWS Console" app (top bar).
+DESC INTEGRATION S3_BANK_INT;`,
+  terms:[['DESC INTEGRATION','"Describe". Shows all properties of the integration, including the two values Snowflake generated.']],
+  plain:`<p>Snowflake now tells us its identity. We paste those two values into the <b>trust policy</b> of the IAM role in AWS. After that, AWS will let <i>only your Snowflake account</i> assume <code>snowflake-s3-reader</code>.</p>`,
+  analogy:['🤝','Snowflake says "My name is <i>arn:aws:iam::…:user/abc</i> and our secret word is <i>XYZ_SFCRole=…</i>". You write both on the guest list at the AWS door.'],
+  takeaways:['External ID protects against the "confused deputy" problem: another Snowflake customer cannot use your role.','This is set up once. After it, stages can read the bucket.'],
+  preview:T(['property','property_value'],[['STORAGE_PROVIDER','S3'],['STORAGE_AWS_ROLE_ARN','arn:aws:iam::123456789012:role/snowflake-s3-reader'],['STORAGE_AWS_IAM_USER_ARN','arn:aws:iam::9xxxx:user/sfc-xxxx  ← copy'],['STORAGE_AWS_EXTERNAL_ID','ABC12345_SFCRole=…  ← copy'],['STORAGE_ALLOWED_LOCATIONS','s3://demo-bank-landing-zone/, s3://demo-bank-exports/']],'DESC INTEGRATION output (shape)'),
+  flow:[
+    {n:'metadata', t:'Read the integration', d:'DESC simply reads metadata. No warehouse is used.'},
+    {n:'you', t:'You copy two values', d:'<code>STORAGE_AWS_IAM_USER_ARN</code> and <code>STORAGE_AWS_EXTERNAL_ID</code> (see the Data tab).'},
+    {n:'s3', t:'Paste into AWS (IAM role trust policy)', d:'In the AWS Console app you edit the role <code>snowflake-s3-reader</code>: "allow <i>this</i> Snowflake user to assume me, but only if it presents <i>this</i> external ID". The role itself has <code>s3:GetObject</code> and <code>s3:ListBucket</code> on the bucket.', commit:true},
+    {n:'you', t:'Handshake complete', d:'From now on Snowflake can <b>assume the role</b> and read the bucket, and only the allowed locations.', res:{k:'ok', text:'Trust policy updated → Snowflake can now read s3://demo-bank-landing-zone/'}}
+  ],
+  apply:s=>{ s.integrations.S3_BANK_INT='S3 · ENABLED · trusted by AWS ✓'; } },
+
+{ ch:'c2', title:'Roles & grants — who may do what', sql:
+`GRANT USAGE ON INTEGRATION S3_BANK_INT TO ROLE SYSADMIN;
+
+USE ROLE SECURITYADMIN;
+CREATE ROLE IF NOT EXISTS TRANSFORMER COMMENT = 'dbt / ELT engineering role';
+CREATE ROLE IF NOT EXISTS REPORTER    COMMENT = 'Read-only BI consumers';
+GRANT ROLE TRANSFORMER TO ROLE SYSADMIN;
+GRANT ROLE REPORTER    TO ROLE SYSADMIN;
+
+USE ROLE SYSADMIN;
+GRANT USAGE ON WAREHOUSE ETL_WH TO ROLE TRANSFORMER;
+GRANT USAGE ON DATABASE BANKING_DB TO ROLE TRANSFORMER;
+GRANT USAGE ON SCHEMA BANKING_DB.RAW TO ROLE TRANSFORMER;
+GRANT SELECT ON ALL TABLES IN SCHEMA BANKING_DB.RAW TO ROLE TRANSFORMER;`,
+  terms:[['GRANT USAGE ON INTEGRATION','Lets SYSADMIN <i>use</i> the S3 key when it creates a stage.'],['SECURITYADMIN','The built-in role meant for managing roles and grants.'],['CREATE ROLE','Creates a new badge type. TRANSFORMER is for engineers (dbt); REPORTER is for read-only BI users.'],['GRANT ROLE TRANSFORMER TO ROLE SYSADMIN','Role hierarchy: SYSADMIN inherits everything TRANSFORMER can do. Best practice: custom roles roll up to SYSADMIN.'],['USAGE','Permission to "enter" a container (warehouse, database, schema). You need USAGE on the database <b>and</b> the schema before you can touch a table inside.'],['SELECT ON ALL TABLES','Read permission on every table that exists <b>right now</b> in RAW. Tables created later are not covered (see the next step).']],
+  plain:`<p>To read a table you need a chain of permissions: <b>USAGE on database → USAGE on schema → SELECT on table</b> (plus USAGE on a warehouse to run the query). Missing one link means "does not exist or not authorized".</p>`,
+  analogy:['🔑','Like a building: a key to the <b>front door</b> (database USAGE), a key to the <b>floor</b> (schema USAGE), and a key to the <b>room</b> (SELECT on table). You need all three.'],
+  takeaways:['Least privilege: give each role only what it needs.','Grants are pure metadata. They are instant and use no warehouse.'],
+  flow:[
+    {n:'security', t:'Switching badges', d:'ACCOUNTADMIN grants the integration, SECURITYADMIN creates roles, and SYSADMIN (the owner) grants access to its objects.'},
+    {n:'metadata', t:'Write the grants', d:'Every GRANT is one row in the access-control catalog: <i>(privilege, object, role)</i>. TRANSFORMER and REPORTER now exist.', commit:true},
+    {n:'you', t:'Done', d:'Back as SYSADMIN. See the Account tab for the new roles.', res:{k:'ok', text:'Statement executed successfully.  (× 11)'}}
+  ],
+  apply:s=>{ s.roles.TRANSFORMER='→ SYSADMIN · usage on ETL_WH, BANKING_DB, RAW'; s.roles.REPORTER='→ SYSADMIN · read-only'; s.session.role='SYSADMIN'; } },
+
+{ ch:'c2', title:'FUTURE GRANTS — permissions for tables that don\'t exist yet', sql:
+`GRANT SELECT ON FUTURE TABLES IN SCHEMA BANKING_DB.RAW TO ROLE TRANSFORMER;
+GRANT USAGE ON DATABASE BANKING_DB TO ROLE REPORTER;
+GRANT USAGE ON SCHEMA BANKING_DB.REPORTING TO ROLE REPORTER;
+GRANT SELECT ON FUTURE VIEWS IN SCHEMA BANKING_DB.REPORTING TO ROLE REPORTER;`,
+  terms:[['FUTURE TABLES','A <b>standing rule</b>: "whenever a new table is created in RAW, give TRANSFORMER SELECT on it automatically".'],['FUTURE VIEWS','The same idea for views in REPORTING, for REPORTER.']],
+  plain:`<p>RAW is still empty, so <code>SELECT ON ALL TABLES</code> covered nothing. A <b>future grant</b> is a rule that waits. 🔔 <b>Remember this one.</b> When you create <code>MERCHANT_CATEGORIES</code> in chapter 03, the brain applies this rule, and TRANSFORMER can read the new table immediately without anyone typing a GRANT.</p>`,
+  analogy:['📮','Like telling the post office: <i>"every new letter that arrives in this mailbox, also send a copy to my colleague"</i>. The rule works for letters that have not been written yet.'],
+  takeaways:['ALL = objects that exist now. FUTURE = objects created later. Real projects usually use both.'],
+  flow:[
+    {n:'security', t:'Owner grants', d:'SYSADMIN owns RAW and REPORTING, so it may set future grants on them.'},
+    {n:'metadata', t:'Store the rule', d:'Metadata now has a rule attached to schema RAW: <i>on CREATE TABLE → GRANT SELECT TO TRANSFORMER</i>.', commit:true},
+    {n:'you', t:'Done', d:'Nothing visible changes yet, because there are no tables. Watch for it in the ⭐ MERCHANT_CATEGORIES step.', res:{k:'ok', text:'Statement executed successfully.  (× 4)'}}
+  ],
+  apply:s=>{ s.futureGrants.push('RAW: future TABLES → SELECT to TRANSFORMER','REPORTING: future VIEWS → SELECT to REPORTER'); s.roles.REPORTER='→ SYSADMIN · usage on BANKING_DB, REPORTING'; } },
+
+/* ---------------------------------------------------------------- 03 */
+{ ch:'c3', title:'CREATE STAGE — a bookmark that points to the S3 folder', sql:
+`USE ROLE SYSADMIN;
+USE WAREHOUSE ETL_WH;
+USE SCHEMA BANKING_DB.RAW;
+
+CREATE OR REPLACE STAGE RAW.BANK_S3_STAGE
+  URL = 's3://demo-bank-landing-zone/'
+  STORAGE_INTEGRATION = S3_BANK_INT
+  FILE_FORMAT = RAW.FF_CSV;`,
+  terms:[['STAGE','A named <b>pointer to a file location</b>. External stage = files in your cloud bucket. Snowflake does <b>not</b> copy the files.'],['URL','Which bucket or folder the stage points at.'],['STORAGE_INTEGRATION','Which "key" to use (the one from chapter 02).'],['FILE_FORMAT = RAW.FF_CSV','Default reading rules for files in this stage.']],
+  plain:`<p>A stage is a shortcut. Instead of writing the whole S3 URL and credentials every time, we write <code>@RAW.BANK_S3_STAGE</code>. The <code>@</code> symbol always means "a stage".</p>`,
+  analogy:['🔖','Like a <b>desktop shortcut</b> to a network drive. The shortcut is tiny, and the files stay on the drive.'],
+  takeaways:['Creating a stage moves 0 bytes. It is only metadata.','Requires USAGE on the integration, which we granted in chapter 02.'],
+  flow:[
+    {n:'parser', t:'Parse', d:'Session commands first (role, warehouse, schema), then the CREATE STAGE with URL, integration and default format.'},
+    {n:'security', t:'Can SYSADMIN use S3_BANK_INT?', d:'Yes, because of <code>GRANT USAGE ON INTEGRATION … TO ROLE SYSADMIN</code>. Also: is the URL inside STORAGE_ALLOWED_LOCATIONS? Yes.'},
+    {n:'metadata', t:'Save the stage', d:'BANK_S3_STAGE is stored in schema RAW. No connection is made to S3 at creation time.', commit:true},
+    {n:'you', t:'Done', d:'The stage exists. Next we look through it.', res:{k:'ok', text:'Stage area BANK_S3_STAGE successfully created.'}}
+  ],
+  apply:s=>{ s.session={role:'SYSADMIN',wh:'ETL_WH',db:'BANKING_DB',schema:'RAW'}; put(s,'RAW','BANK_S3_STAGE',{type:'STAGE', note:'→ s3://demo-bank-landing-zone/'}); } },
+
+{ ch:'c3', title:'LIST @stage — peek at the files in S3', sql:`LIST @RAW.BANK_S3_STAGE;`,
+  terms:[['LIST','Shows the files at a stage location: name, size, MD5 and last modified.'],['@RAW.BANK_S3_STAGE','The <code>@</code> means "stage". This is the bookmark from the last step.']],
+  plain:`<p>For the first time Snowflake actually <b>talks to AWS</b>. It uses the integration to borrow the IAM role and asks S3 for the file list.</p>`,
+  analogy:['👀','Looking through a window into the warehouse to <b>count the boxes</b>, without opening any of them.'],
+  takeaways:['LIST is handled by Cloud Services, so no warehouse is needed.','If the trust policy were wrong you would see an "Access Denied" error here.'],
+  preview:T(['name','size','last_modified'],[['s3://…/customers/customers_2024_01_01.csv','4.1 KB','2024-01-01 05:15'],['s3://…/customers/customers_2024_01_02.csv','1.5 KB','2024-01-02 05:15'],['s3://…/accounts/accounts_2024_01_01.csv','4.9 KB','2024-01-01 05:15'],['s3://…/transactions/txn_2024_01_01.json','96 KB','2024-01-01 05:15'],['s3://…/reference/merchant_categories.csv','0.3 KB','2023-12-15 09:30'],['s3://…/reference/branches.parquet','2.0 KB','2023-12-15 09:30'],['…','',''] ],'LIST output (shortened)',4),
+  flow:[
+    {n:'parser', t:'Parse', d:'A LIST on stage BANK_S3_STAGE.'},
+    {n:'security', t:'USAGE on stage?', d:'SYSADMIN owns the stage, so the check passes.'},
+    {n:'metadata', t:'Look up the stage', d:'Reads URL <code>s3://demo-bank-landing-zone/</code> and integration S3_BANK_INT.'},
+    {n:'s3', t:'Assume the IAM role, then list objects', d:'Snowflake calls AWS STS: "I am the Snowflake user, my external ID is …, let me become <code>snowflake-s3-reader</code>". AWS checks the trust policy, says yes, and returns temporary credentials. Then it lists the bucket.'},
+    {n:'you', t:'File list returned', d:'See the Data tab. Notice <code>reference/merchant_categories.csv</code>: that is the file we will load into your table.', commit:true, res:{k:'ok', text:'11 rows returned  (one row per file)'}}
+  ],
+  apply:s=>{} },
+
+{ ch:'c3', title:'SELECT from files directly — look before you load', sql:
+`SELECT $1 AS customer_id, $2 AS first_name, $9 AS segment, $10 AS credit_score,
+       METADATA$FILENAME AS file_name, METADATA$FILE_ROW_NUMBER AS row_num
+FROM @RAW.BANK_S3_STAGE/customers/ (FILE_FORMAT => 'RAW.FF_CSV')
+LIMIT 20;`,
+  terms:[['$1','"Column number 1 of the file". Files have no column names in SQL yet, only positions.'],['METADATA$FILENAME','A hidden column that tells you which file each row came from.'],['METADATA$FILE_ROW_NUMBER','Which line of that file.'],["FILE_FORMAT => 'RAW.FF_CSV'",'Read these files using the CSV rules.'],['LIMIT 20','Return at most 20 rows.']],
+  plain:`<p>You can query files <b>where they sit</b> before creating any table. This is called <b>schema-on-read</b>. Reading files is real work, so the <b>warehouse wakes up</b>.</p>`,
+  analogy:['🧐','Opening a few boxes at the loading dock to check what is inside, <b>before</b> you shelve them.'],
+  takeaways:['Results are temporary. Nothing is saved in a table.','Every value is still untyped text.'],
+  preview:`${RAWBOX('C1010,Rowan,Brooks,...,PREMIER,692,...   (line 11 of customers_2024_01_01.csv)')}${DOWN()}${T(['CUSTOMER_ID','FIRST_NAME','SEGMENT','CREDIT_SCORE','FILE_NAME','ROW_NUM'],[['C1010','Rowan','PREMIER','692','customers/customers_2024_01_01.csv','10']])}`,
+  flow:[
+    {n:'parser', t:'Parse', d:'A SELECT that reads from a stage path and uses positional columns.'},
+    {n:'optimizer', t:'Plan', d:'"Read every file under customers/, apply FF_CSV, keep columns 1, 2, 9 and 10, stop after 20 rows."'},
+    {n:'wh', t:'Warehouse wakes up (AUTO_RESUME)', d:'ETL_WH was SUSPENDED. This query needs compute, so Snowflake starts it (about 1–2 s). <b>Billing starts now</b>, with a 60 s minimum.', wh:'RESUMING'},
+    {n:'s3', t:'Warehouse downloads the files', d:'Using the borrowed IAM role, the warehouse servers stream <code>customers_*.csv</code> from S3.', wh:'RUNNING'},
+    {n:'wh', t:'Apply FF_CSV and pick columns', d:'Skip header, split by comma, respect quotes, attach file name and row number.', wh:'RUNNING'},
+    {n:'you', t:'20 rows shown', d:'Nothing was stored. The warehouse will auto-suspend after 60 idle seconds.', wh:'RUNNING', commit:true, res:{k:'ok', text:'20 rows returned'}}
+  ],
+  apply:s=>{} },
+
+{ ch:'c3', title:'Reading JSON in place — the : and :: operators', sql:
+`SELECT $1:txn_id::STRING            AS txn_id,
+       $1:amount::NUMBER(12,2)      AS amount,
+       $1:merchant.name::STRING     AS merchant,
+       $1:merchant.country::STRING  AS country
+FROM @RAW.BANK_S3_STAGE/transactions/txn_2024_01_01.json (FILE_FORMAT => 'RAW.FF_JSON')
+LIMIT 20;`,
+  terms:[['$1:txn_id','<code>:</code> walks <b>into</b> the JSON: "inside $1, get the key txn_id".'],['merchant.name','A dot goes one level deeper: merchant → name.'],['::STRING','<code>::</code> <b>casts</b> (converts) the value to a type. JSON values are untyped VARIANT until you cast them.'],['::NUMBER(12,2)','A number with up to 12 digits, 2 of them after the decimal point.']],
+  plain:`<p>Each transaction is a JSON object (thanks to STRIP_OUTER_ARRAY). Two operators do all the work: <b>:</b> means <i>go into</i>, and <b>::</b> means <i>convert to type</i>.</p>`,
+  analogy:['🪆','JSON is like <b>nested boxes</b>. <code>:</code> opens a box and <code>.</code> opens the box inside it. <code>::</code> puts a label on what you found ("this is a number").'],
+  takeaways:['Notice MCC is inside <code>merchant.mcc</code>. Later it is matched to MERCHANT_CATEGORIES.MCC.'],
+  preview:`${RAWBOX('{"txn_id":"TXN-0000318","amount":5600,"merchant":{"name":"SwiftSend Transfers","mcc":"4829","country":"AE"},...}')}${DOWN()}${T(['TXN_ID','AMOUNT','MERCHANT','COUNTRY'],[['TXN-0000318','5600.00','SwiftSend Transfers','AE']])}<div class="note">Keep an eye on <b>TXN-0000318</b> and MCC <b>4829</b>. In chapter 06 your MERCHANT_CATEGORIES table flags this one as fraud.</div>`,
+  flow:[
+    {n:'parser', t:'Parse the path expressions', d:'<code>$1:merchant.name::STRING</code> means take column 1, go into merchant, then name, and convert to STRING.'},
+    {n:'wh', t:'Warehouse is already running', d:'It is still awake from the previous query, so there is no start-up delay.', wh:'RUNNING'},
+    {n:'s3', t:'Download the JSON file', d:'Reads <code>txn_2024_01_01.json</code>. FF_JSON splits the outer array into 318 objects.', wh:'RUNNING'},
+    {n:'you', t:'Typed columns returned', d:'4 neat columns. Still nothing stored.', wh:'RUNNING', commit:true, res:{k:'ok', text:'20 rows returned'}}
+  ],
+  apply:s=>{} },
+
+{ ch:'c3', title:'CREATE TABLE RAW.CUSTOMERS (and other raw tables)', sql:
+`CREATE OR REPLACE TABLE RAW.CUSTOMERS (
+  CUSTOMER_ID   VARCHAR(10) NOT NULL,
+  FIRST_NAME    VARCHAR(50),
+  ...
+  CREDIT_SCORE  NUMBER(3,0),
+  UPDATED_AT    TIMESTAMP_NTZ
+);
+CREATE OR REPLACE TABLE RAW.ACCOUNTS ( ... );
+
+-- Semi-structured: one VARIANT column + load metadata
+CREATE OR REPLACE TABLE RAW.TRANSACTIONS_JSON (
+  RAW_DATA        VARIANT,
+  FILE_NAME       VARCHAR,
+  FILE_ROW_NUMBER NUMBER,
+  LOADED_AT       TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);`,
+  terms:[['NOT NULL','This column must always have a value. A row without CUSTOMER_ID is rejected.'],['NUMBER(3,0)','Whole number up to 3 digits (credit scores 300–850).'],['TIMESTAMP_NTZ','Date and time with <b>no time zone</b> ("wall-clock time").'],['VARIANT','A column that can hold <b>any</b> JSON document. Perfect for raw JSON.'],['DEFAULT CURRENT_TIMESTAMP()','If no value is given when inserting, fill in "now".']],
+  plain:`<p>These are the landing tables. Their columns match the source files 1:1. The <b>next step</b> walks through <i>exactly</i> what happens inside Snowflake for this kind of statement, using your <code>MERCHANT_CATEGORIES</code> example.</p>`,
+  analogy:['📋','Printing <b>empty forms</b> with labelled boxes. No one has filled them in yet.'],
+  takeaways:['CSV → typed columns. JSON → one VARIANT column, parsed later in CORE.'],
+  flow:[
+    {n:'parser', t:'Parse 3 CREATE TABLEs', d:'Each with its column list and types.'},
+    {n:'security', t:'SYSADMIN may create tables in RAW', d:'It owns the schema, so the check passes.'},
+    {n:'metadata', t:'3 table definitions saved', d:'CUSTOMERS, ACCOUNTS, TRANSACTIONS_JSON, each with 0 rows. The <b>future grant</b> fires 3 times: TRANSFORMER gets SELECT on each.', commit:true},
+    {n:'you', t:'Done', d:'Now let\'s slow down and look at one CREATE TABLE in full detail ⭐', res:{k:'ok', text:'Table CUSTOMERS successfully created.\nTable ACCOUNTS successfully created.\nTable TRANSACTIONS_JSON successfully created.'}}
+  ],
+  apply:s=>{ put(s,'RAW','CUSTOMERS',{type:'TABLE',rows:0}); put(s,'RAW','ACCOUNTS',{type:'TABLE',rows:0}); put(s,'RAW','TRANSACTIONS_JSON',{type:'TABLE',rows:0}); } },
+
+/* ⭐⭐⭐ THE FEATURED STEP ⭐⭐⭐ */
+{ ch:'c3', featured:true, title:'CREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES', sql:
+`CREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (
+  MCC        VARCHAR(4),
+  CATEGORY   VARCHAR(40),
+  RISK_LEVEL VARCHAR(10)
+);`,
+  terms:[
+    ['CREATE','"Make a new object." It is a <b>DDL</b> command (Data Definition Language), which changes the <i>structure</i> of the database, not its data.'],
+    ['OR REPLACE','"If a table with this name already exists, <b>throw it away</b> and make a fresh empty one." Handy while learning because the script can be re-run, but <b>dangerous</b>: any rows in the old table are gone (kept only in Time Travel for a short while). Try it in the <b>What if?</b> tab.'],
+    ['TABLE','The kind of object: a table stores rows and columns.'],
+    ['RAW.','The <b>schema</b>. Only 2 parts are given, so Snowflake takes the database from your session (BANKING_DB). Full name: <code>BANKING_DB.RAW.MERCHANT_CATEGORIES</code>.'],
+    ['MERCHANT_CATEGORIES','The table name. Without double quotes Snowflake stores it in <b>UPPERCASE</b>, so <code>merchant_categories</code> and <code>MERCHANT_CATEGORIES</code> are the same table.'],
+    ['MCC','<b>Merchant Category Code</b>: a 4-digit code that card networks give every shop type, e.g. 5411 = grocery, 4829 = money transfer.'],
+    ['VARCHAR(4)','Text, <b>max 4 characters</b>. Why text and not NUMBER? MCC is a <i>code</i>, not a quantity. You never add MCCs together, and text keeps leading zeros (<code>0742</code> stays <code>0742</code>; as a NUMBER it would become 742). Putting 5 characters in is an error.'],
+    ['CATEGORY','A readable name for the code, like "Grocery".'],
+    ['VARCHAR(40)','Text up to 40 characters. In Snowflake the max length is <b>only a rule</b>: it does not reserve space, and "Fuel" uses the same storage in VARCHAR(40) as in VARCHAR(1000).'],
+    ['RISK_LEVEL','LOW / MEDIUM / HIGH. The fraud rules in chapter 06 add <b>+30 points</b> when this is HIGH.'],
+    ['VARCHAR(10)','Up to 10 characters. "MEDIUM" is 6, so it fits.'],
+    [';','End of statement. In a worksheet, <kbd>Ctrl/Cmd+Enter</kbd> runs the statement under your cursor.']
+  ],
+  plain:`<p><b>In one sentence:</b> <i>"Create an empty table called MERCHANT_CATEGORIES in the RAW schema with 3 text columns, and if one already exists, replace it."</i></p>
+  <p>The table will hold the merchant risk lookup. After this statement it has <b>0 rows</b>. Its data arrives in the next-but-one step with <code>COPY INTO</code>.</p>
+  <p>👉 <b>Click the highlighted words</b> in the SQL below to learn what each one means. Then press <b>Next ⟶</b> and follow the blue dot through Snowflake's backend, one hop at a time.</p>`,
+  analogy:['📊','It is like creating a <b>new Excel sheet</b> and typing only the header row: <i>MCC | CATEGORY | RISK_LEVEL</i>. You decide each column can hold 4, 40 and 10 characters. No data rows yet. And "OR REPLACE" means: <i>if a sheet with that name exists, delete it first, without asking!</i>'],
+  takeaways:[
+    'CREATE TABLE is <b>metadata-only</b>: the brain writes a definition, storage gets 0 bytes, and the warehouse stays asleep (0 credits).',
+    'A 2-part name (<code>RAW.X</code>) is completed with your session\'s current database (BANKING_DB).',
+    'The role you are wearing (SYSADMIN) becomes the <b>owner</b>. The future grant from chapter 02 also gives TRANSFORMER SELECT automatically.',
+    '<code>OR REPLACE</code> silently drops an existing table and its data. In real pipelines prefer <code>CREATE TABLE IF NOT EXISTS</code>.',
+    'DDL <b>auto-commits</b>. There is no "undo" button (only Time Travel).'
+  ],
+  preview:`<h4>The table right after CREATE (empty)</h4>${T(['MCC','CATEGORY','RISK_LEVEL'],[],'BANKING_DB.RAW.MERCHANT_CATEGORIES')}
+  <h4>What each column will accept</h4>
+  <div class="colcard"><b class="mono">MCC VARCHAR(4)</b><br>✅ <code>'4829'</code> &nbsp; ✅ <code>'0742'</code> (zero kept) &nbsp; ❌ <code>'48291'</code> → error: too long</div>
+  <div class="colcard"><b class="mono">CATEGORY VARCHAR(40)</b><br>✅ <code>'Money Transfer'</code> (14 chars) &nbsp; ✅ NULL (allowed, there is no NOT NULL)</div>
+  <div class="colcard"><b class="mono">RISK_LEVEL VARCHAR(10)</b><br>✅ <code>'HIGH'</code> ✅ <code>'MEDIUM'</code> &nbsp; ⚠️ <code>'Extreme!!!!'</code> (11 chars) → error</div>
+  <h4>What it will look like after COPY INTO (2 steps later)</h4>${T(['MCC','CATEGORY','RISK_LEVEL'],MCC_ROWS.slice(0,4).concat([['…','8 more rows','']]))}
+  <h4>What is stored in the catalog (≈ DESC TABLE)</h4>${T(['name','type','null?'],[['MCC','VARCHAR(4)','Y'],['CATEGORY','VARCHAR(40)','Y'],['RISK_LEVEL','VARCHAR(10)','Y']])}`,
+  flow:[
+    {n:'you', t:'You press ▶ Run (Ctrl/Cmd + Enter)', d:'The worksheet sends two things to Snowflake over a secure HTTPS connection:<br>① the SQL text, and ② your <b>session context</b>: role <code>SYSADMIN</code>, warehouse <code>ETL_WH</code>, database <code>BANKING_DB</code>, schema <code>RAW</code>.<br>Snowflake gives the query a <b>Query ID</b>, so you will find it in Query History.'},
+    {n:'parser', t:'① Parser: "What are you asking me to do?"', d:'The parser reads the SQL word by word and checks the <b>grammar</b>:<br>• <code>CREATE OR REPLACE TABLE</code> → a DDL command<br>• <code>RAW.MERCHANT_CATEGORIES</code> → the object name<br>• 3 column definitions, each a name plus a type.<br>If you forgot a comma, the query would stop <b>right here</b> with a syntax error. (Try it in the What if? tab.)'},
+    {n:'metadata', t:'② Name resolution: "Which table exactly?"', d:'The name has only 2 parts (<code>RAW.MERCHANT_CATEGORIES</code>), so Snowflake fills the missing database from your session:<br><b>BANKING_DB</b>.RAW.MERCHANT_CATEGORIES<br>Unquoted names become UPPERCASE. It then asks the catalog: "Does schema RAW exist?" ✅ yes. "Is there already a table with this name?" ❌ no, so <i>OR REPLACE</i> has nothing to replace this time.'},
+    {n:'security', t:'③ Security (RBAC): "Are you allowed?"', d:'Snowflake checks that the current role <b>SYSADMIN</b> has:<br>• USAGE on database BANKING_DB ✅<br>• USAGE on schema RAW ✅<br>• CREATE TABLE on schema RAW ✅<br>SYSADMIN <b>owns</b> BANKING_DB and RAW (it created them in chapter 01), so all checks pass. If you were wearing the REPORTER badge, it would fail here.'},
+    {n:'metadata', t:'④ Metadata: write the table definition', d:'This is the moment the table is <b>born</b>. The catalog stores:<br>• name, 3 columns and their types<br>• owner = SYSADMIN, created_on = now<br>• rows = 0, bytes = 0, micro-partitions = none<br>🔔 The <b>future grant</b> from chapter 02 fires: <code>SELECT</code> on this table is given to <b>TRANSFORMER</b> automatically.<br>The change is <b>auto-committed</b> (DDL commits immediately). Look at the Account tab: the table just appeared.', commit:true},
+    {n:'storage', t:'⑤ Storage: nothing to do!', d:'An empty table has <b>no data files</b>. Storage is not touched and you pay $0 for storage. Data files (micro-partitions) are only created when rows arrive with COPY INTO or INSERT.'},
+    {n:'wh', t:'⑥ Warehouse: stays asleep 😴', d:'CREATE TABLE is pure <b>brain work</b>, handled entirely by Cloud Services. ETL_WH is <b>not</b> needed and is not woken up, so this statement cost <b>0 warehouse credits</b>. (It would succeed even with no warehouse selected.)', wh:'SUSPENDED'},
+    {n:'you', t:'⑦ Result comes back', d:'Snowflake replies within milliseconds. The query is logged in <b>Query History</b> as a DDL statement. The table is ready to receive data. 2 steps from now, COPY INTO fills it with 12 rows from S3.', res:{k:'ok', text:'Table MERCHANT_CATEGORIES successfully created.'}}
+  ],
+  apply:s=>{ put(s,'RAW','MERCHANT_CATEGORIES',{type:'TABLE',rows:0, note:'owner SYSADMIN · SELECT→TRANSFORMER'}); },
+  whatif:[
+    {q:'The table already exists and has 12 rows. I run CREATE OR REPLACE again.', tag:'warn', desc:'This is the most common beginner accident.', flow:[
+      {n:'parser', t:'Parse', d:'Same statement.'},
+      {n:'metadata', t:'Name exists → REPLACE', d:'The catalog finds an existing MERCHANT_CATEGORIES with 12 rows. Because of OR REPLACE, in <b>one atomic step</b> it <b>drops</b> the old table and creates a new, empty one with the same name.'},
+      {n:'storage', t:'Old data is not deleted immediately', d:'The old table\'s micro-partitions are kept for the <b>Time Travel</b> retention period (1 day by default), then a further 7 days in Fail-safe (recoverable only by Snowflake Support). You could rescue them: rename the new table, then <code>UNDROP TABLE MERCHANT_CATEGORIES</code>.'},
+      {n:'security', t:'Grants are reset too', d:'Grants on the old table are lost (unless you add <code>COPY GRANTS</code>). The future grant gives TRANSFORMER SELECT again on the new table.'},
+      {n:'you', t:'Success… but 0 rows!', d:'Snowflake says "successfully created". There is no warning that you just emptied a table. You would need to re-run COPY INTO, and because load history belongs to the old table, COPY loads the file again.', res:{k:'warn', text:'Table MERCHANT_CATEGORIES successfully created.\n(previous version with 12 rows was dropped → SELECT COUNT(*) now returns 0)'}}]},
+    {q:'I write CREATE TABLE (without OR REPLACE) and the table already exists.', tag:'err', desc:'Safer: Snowflake refuses.', flow:[
+      {n:'parser', t:'Parse', d:'<code>CREATE TABLE RAW.MERCHANT_CATEGORIES (…)</code>'},
+      {n:'metadata', t:'Name already taken', d:'Without OR REPLACE or IF NOT EXISTS, Snowflake will not overwrite anything.', res:{k:'err', text:"SQL compilation error:\nObject 'MERCHANT_CATEGORIES' already exists."}}]},
+    {q:'I use CREATE TABLE IF NOT EXISTS and the table already exists.', tag:'ok', desc:'The safest choice for production scripts.', flow:[
+      {n:'parser', t:'Parse', d:'<code>CREATE TABLE IF NOT EXISTS RAW.MERCHANT_CATEGORIES (…)</code>'},
+      {n:'metadata', t:'Exists → skip', d:'Nothing is dropped and nothing is changed. Your 12 rows are safe. (Even if your column list is different from the existing table, nothing changes.)', res:{k:'ok', text:'MERCHANT_CATEGORIES already exists, statement succeeded.'}}]},
+    {q:'I forgot a comma after VARCHAR(4).', tag:'err', desc:'MCC VARCHAR(4)  CATEGORY VARCHAR(40), …', flow:[
+      {n:'parser', t:'Grammar check fails', d:'The parser expected a comma or <code>)</code> after <code>VARCHAR(4)</code> but found the word <code>CATEGORY</code>. It stops immediately. Security, metadata and storage are never reached.', res:{k:'err', text:"SQL compilation error:\nsyntax error line 3 at position 2 unexpected 'CATEGORY'."}}]},
+    {q:'I am wearing the REPORTER role.', tag:'err', desc:'USE ROLE REPORTER; then the CREATE.', flow:[
+      {n:'parser', t:'Parse OK', d:'The grammar is fine.'},
+      {n:'security', t:'Permission denied', d:'REPORTER has no USAGE on schema RAW, let alone CREATE TABLE. Security blocks the request, and nothing reaches the catalog.', res:{k:'err', text:"SQL access control error:\nInsufficient privileges to operate on schema 'RAW'"}}]},
+    {q:'I skipped USE SCHEMA and wrote just MERCHANT_CATEGORIES (no RAW.) in a fresh session.', tag:'err', desc:'No current database to fill in the name.', flow:[
+      {n:'parser', t:'Parse OK', d:'1-part name: <code>MERCHANT_CATEGORIES</code>.'},
+      {n:'metadata', t:'Name resolution fails', d:'To complete the name Snowflake needs a current database <b>and</b> schema. The session has none.', res:{k:'err', text:"Cannot perform CREATE TABLE. This session does not have a current database. Call 'USE DATABASE', or use a qualified name."}}]},
+    {q:'Later someone inserts MCC = \'48291\' (5 characters).', tag:'err', desc:'VARCHAR(4) is a hard limit.', flow:[
+      {n:'parser', t:'INSERT INTO RAW.MERCHANT_CATEGORIES VALUES (\'48291\',\'Test\',\'LOW\')', d:'Parsed fine.'},
+      {n:'wh', t:'Type check while writing', d:'The warehouse converts each value to the column type. \'48291\' is 5 characters but MCC allows 4. Snowflake never silently cuts it to \'4829\'; it raises an error and inserts nothing.', wh:'RUNNING', res:{k:'err', text:"String '48291' is too long and would be truncated"}}]},
+    {q:'What if I had made MCC a NUMBER instead of VARCHAR(4)?', tag:'warn', desc:'Works for these 12 rows, but is a bad habit.', flow:[
+      {n:'metadata', t:'Table created with MCC NUMBER', d:'Fine so far.'},
+      {n:'wh', t:'Loading code 0742 (veterinary services)', d:'"0742" becomes the number <b>742</b>, so the leading zero is lost. A later join to a transaction whose JSON has <code>"mcc":"0742"</code> (text) now needs a cast and can mismatch. Codes are labels, not quantities, so store them as text.', wh:'RUNNING', res:{k:'warn', text:'Loaded, but 0742 → 742 (leading zero lost).'}}]}
+  ],
+  quiz:[
+    {q:'Right after this statement, how many rows does MERCHANT_CATEGORIES have, and how much storage does it use?', o:['12 rows, a few KB','0 rows, 0 bytes','It copies the S3 file automatically'], a:1, why:'CREATE only defines the structure. Rows arrive later with COPY INTO.'},
+    {q:'Which Snowflake layer does almost all of the work for CREATE TABLE?', o:['Virtual Warehouse (compute)','Cloud Services (parser, security, metadata)','Storage'], a:1, why:'DDL is metadata work. The warehouse stays SUSPENDED and no credits are used.'},
+    {q:'Your session is BANKING_DB.RAW. What full name does RAW.MERCHANT_CATEGORIES resolve to?', o:['RAW.RAW.MERCHANT_CATEGORIES','BANKING_DB.RAW.MERCHANT_CATEGORIES','ETL_WH.RAW.MERCHANT_CATEGORIES'], a:1, why:'The missing database part comes from the session context.'},
+    {q:'Why is MCC stored as VARCHAR(4) and not NUMBER?', o:['VARCHAR is faster','It is a code (a label), and text keeps leading zeros like 0742','NUMBER cannot store 4 digits'], a:1, why:'You never do maths on codes. Text keeps them exactly as written.'},
+    {q:'The table has data and you re-run CREATE OR REPLACE. What happens?', o:['Error: already exists','It is replaced by an empty table and the old rows are gone (only Time Travel can recover them)','Nothing changes'], a:1, why:'OR REPLACE = drop + create, with no warning. Use IF NOT EXISTS when you want to keep data.'}
+  ] },
+
+{ ch:'c3', title:'CREATE STREAM — a bookmark that remembers "what\'s new"', sql:
+`CREATE OR REPLACE STREAM RAW.TRANSACTIONS_JSON_STREAM
+  ON TABLE RAW.TRANSACTIONS_JSON
+  APPEND_ONLY = TRUE;`,
+  terms:[['STREAM','A <b>change tracker</b> on a table. It does not copy data. It stores an <b>offset</b> (a bookmark) and shows you the rows added after that bookmark.'],['APPEND_ONLY = TRUE','Only track inserts (new rows). Updates and deletes are ignored. Perfect for a landing table that only grows.']],
+  plain:`<p>Each day new transactions are added to TRANSACTIONS_JSON. Later the CORE procedure needs only the <b>new</b> rows. A stream answers "what changed since I last looked?". This is called <b>CDC</b> (Change Data Capture).</p>`,
+  analogy:['📑','A <b>bookmark in a diary</b>. Reading the stream = reading the pages after the bookmark. When you finish (COMMIT), the bookmark moves to the end.'],
+  takeaways:['Today: 0 rows. After chapter 05 loads day 1: 318. After chapter 06 consumes them: 0 again.'],
+  flow:[
+    {n:'parser', t:'Parse', d:'Stream on table TRANSACTIONS_JSON, append-only.'},
+    {n:'metadata', t:'Save stream and offset = now', d:'The stream stores a pointer to the table\'s current version. Nothing is copied.', commit:true},
+    {n:'you', t:'Done', d:'The stream exists with 0 rows waiting.', res:{k:'ok', text:'Stream TRANSACTIONS_JSON_STREAM successfully created.'}}
+  ],
+  apply:s=>{ put(s,'RAW','TRANSACTIONS_JSON_STREAM',{type:'STREAM',rows:0, note:'on TRANSACTIONS_JSON'}); } },
+
+/* ⭐ COPY INTO MERCHANT_CATEGORIES */
+{ ch:'c3', featured:true, title:'COPY INTO RAW.MERCHANT_CATEGORIES — fill the table from S3', sql:
+`-- Reference data (small, static)
+COPY INTO RAW.MERCHANT_CATEGORIES
+  FROM @RAW.BANK_S3_STAGE/reference/
+  FILES = ('merchant_categories.csv')
+  FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV');`,
+  terms:[['COPY INTO','The bulk loader: read files from a stage and <b>write their rows into a table</b>.'],['RAW.MERCHANT_CATEGORIES','The target, the empty table from 2 steps ago.'],['@RAW.BANK_S3_STAGE/reference/','Look in the <code>reference/</code> folder of the S3 bucket, through our stage.'],["FILES = ('merchant_categories.csv')",'Load exactly this file (instead of every file in the folder).'],["FORMAT_NAME = 'RAW.FF_CSV'",'Read it with the CSV rules: skip the header, split by commas.']],
+  plain:`<p>Now the empty table gets its 12 rows. This time the <b>warehouse wakes up</b>, because reading a file and writing data is real work. Follow the dot. The data travels from <b>AWS S3 → warehouse → Snowflake storage</b>.</p>`,
+  analogy:['🚚','The forms are printed (CREATE). Now a <b>clerk (warehouse)</b> drives to the loading dock (S3), reads every line of the delivery note (CSV), checks each value fits its box (VARCHAR(4)…), and files the forms in the archive (storage). The archive\'s logbook also notes "this delivery note is done", so it is never filed twice.'],
+  takeaways:['COPY needs a running warehouse, so it costs credits.','Values are converted to the column types. A value that doesn\'t fit is an error.','Snowflake remembers loaded files for 64 days, so running COPY again does <b>not</b> create duplicates.'],
+  preview:`<h4>BEFORE: the raw file in S3</h4>${RAWBOX(MCC_CSV)}${DOWN('COPY INTO with FF_CSV (header skipped)')}<h4>AFTER: the table in Snowflake</h4>${T(['MCC','CATEGORY','RISK_LEVEL'],MCC_ROWS,'BANKING_DB.RAW.MERCHANT_CATEGORIES (12 rows)',7)}
+  <h4>COPY result</h4>${T(['file','status','rows_parsed','rows_loaded','errors_seen'],[['reference/merchant_categories.csv','LOADED','12','12','0']])}`,
+  flow:[
+    {n:'you', t:'You press ▶ Run', d:'SQL plus session (SYSADMIN, ETL_WH, BANKING_DB.RAW) is sent to Snowflake.'},
+    {n:'parser', t:'① Parse & resolve names', d:'Target: <code>BANKING_DB.RAW.MERCHANT_CATEGORIES</code>. Source: stage <code>BANK_S3_STAGE</code>, path <code>reference/</code>, file <code>merchant_categories.csv</code>. Format: <code>FF_CSV</code>.'},
+    {n:'security', t:'② Permission check', d:'SYSADMIN needs <b>INSERT</b> on the table (owner ✅), <b>USAGE</b> on the stage and on the file format (owner ✅). The stage\'s integration is already trusted by AWS.'},
+    {n:'metadata', t:'③ Load history: "loaded this file before?"', d:'Every table keeps a <b>load history</b> (64 days) of file names plus checksums (ETag). <code>merchant_categories.csv</code> is not in it, so <b>load it</b>. This is what prevents accidental duplicates on re-runs.'},
+    {n:'wh', t:'④ Warehouse wakes up (AUTO_RESUME)', d:'ETL_WH is SUSPENDED, but COPY needs compute. Snowflake starts it (~1–2 s). Billing starts: XSMALL = 1 credit/hour, at least 60 seconds.', wh:'RESUMING'},
+    {n:'s3', t:'⑤ Read the file from S3', d:'The warehouse uses the integration to assume the IAM role <code>snowflake-s3-reader</code> (with the external ID) and downloads <code>reference/merchant_categories.csv</code>, 13 lines including the header.', wh:'RUNNING'},
+    {n:'wh', t:'⑥ Parse & convert each line', d:'Using FF_CSV: skip line 1 (header), split each line at the commas, then convert to the column types:<br><code>4829</code> → MCC VARCHAR(4) ✅ fits<br><code>Money Transfer</code> → CATEGORY VARCHAR(40) ✅<br><code>HIGH</code> → RISK_LEVEL VARCHAR(10) ✅<br>12 good rows, 0 errors.', wh:'RUNNING'},
+    {n:'storage', t:'⑦ Write micro-partitions', d:'The rows are compressed and written to storage <b>column by column</b> in a new <b>micro-partition</b>. This is a small immutable file; for a big table there would be thousands. 12 rows fit easily in one. These files can never be edited, only replaced, which is what makes Time Travel possible.', wh:'RUNNING'},
+    {n:'metadata', t:'⑧ Commit & update the catalog', d:'The catalog now says: MERCHANT_CATEGORIES → 1 micro-partition, <b>12 rows</b>, and per column the <b>min/max</b> values (MCC from 4111 to 7995). It also records <code>merchant_categories.csv</code> in the load history. Look at the Account tab: 0 → 12 rows.', wh:'RUNNING', commit:true},
+    {n:'you', t:'⑨ COPY result returned', d:'One row per file: status LOADED, 12 parsed, 12 loaded, 0 errors (see the Data tab).', wh:'RUNNING', res:{k:'ok', text:'file                               status  rows_parsed  rows_loaded  errors\nreference/merchant_categories.csv  LOADED  12           12           0'}},
+    {n:'wh', t:'⑩ 60 s later: auto-suspend', d:'No more queries arrive, so after 60 idle seconds ETL_WH switches off and billing stops.', wh:'SUSPENDED'}
+  ],
+  apply:s=>{ rows(s,'RAW','MERCHANT_CATEGORIES',12); },
+  whatif:[
+    {q:'I run the exact same COPY INTO a second time.', tag:'ok', desc:'Load history protects you.', flow:[
+      {n:'parser', t:'Parse', d:'Same command.'},
+      {n:'metadata', t:'File already in load history', d:'Same file name and same checksum, already loaded within 64 days, so <b>skip</b>.'},
+      {n:'you', t:'Nothing loaded', d:'Still 12 rows, with no duplicates.', res:{k:'ok', text:'Copy executed with 0 files processed.'}}]},
+    {q:'I add FORCE = TRUE and run it again.', tag:'warn', desc:'Ignores the load history.', flow:[
+      {n:'metadata', t:'Load history ignored', d:'FORCE means "load it even if you have seen it".'},
+      {n:'s3', t:'File read again', d:'Same 12 lines.', wh:'RUNNING'},
+      {n:'storage', t:'A second micro-partition is written', d:'The same 12 rows are written again.', wh:'RUNNING'},
+      {n:'you', t:'24 rows, all duplicated!', d:'Each MCC now appears twice, so later joins double every transaction. Use FORCE only when you mean it.', res:{k:'warn', text:'LOADED 12 rows → table now has 24 rows (every MCC twice)'}}]},
+    {q:'The CSV has a line with MCC 48291 (5 characters).', tag:'err', desc:'Default ON_ERROR = ABORT_STATEMENT.', flow:[
+      {n:'s3', t:'File read', d:'13 lines.', wh:'RUNNING'},
+      {n:'wh', t:'Type conversion fails on 1 row', d:'"48291" doesn\'t fit VARCHAR(4). With the default <code>ON_ERROR = ABORT_STATEMENT</code>, the <b>whole</b> COPY is cancelled, so even the 12 good rows are not loaded.', wh:'RUNNING', res:{k:'err', text:"User character length limit (4) exceeded by string '48291'\n→ 0 rows loaded. (Use ON_ERROR = CONTINUE to skip bad rows; chapter 04)"}}]},
+    {q:'I ran CREATE OR REPLACE TABLE again, then COPY.', tag:'warn', desc:'A new table has a new (empty) load history.', flow:[
+      {n:'metadata', t:'Fresh table → empty load history', d:'The replaced table is a brand-new object, so it has never "seen" the file.'},
+      {n:'storage', t:'Loaded again', d:'12 rows, which is correct here because the table was empty.', wh:'RUNNING', res:{k:'ok', text:'LOADED 12 rows'}}]}
+  ],
+  quiz:[
+    {q:'Which layer actually reads the CSV file and writes the rows?', o:['Cloud Services','The Virtual Warehouse','S3 itself'], a:1, why:'Reading and writing data is compute work, done by the warehouse servers. Cloud Services plans it and records the result.'},
+    {q:'You run the same COPY twice. How many rows does the table have?', o:['24','12','0'], a:1, why:'Load history (64 days) skips files that were already loaded. Only FORCE = TRUE reloads them.'},
+    {q:'Where do the 12 rows physically live after COPY?', o:['Still in S3','In Snowflake storage as a compressed micro-partition','Inside the warehouse memory'], a:1, why:'COPY copies data into Snowflake-managed storage. The warehouse can even be suspended and the data remains.'}
+  ] },
+
+{ ch:'c3', title:'SELECT * FROM RAW.MERCHANT_CATEGORIES — read it back', sql:`SELECT * FROM RAW.MERCHANT_CATEGORIES;`,
+  terms:[['SELECT *','Return every column.'],['FROM RAW.MERCHANT_CATEGORIES','From your newly filled table.']],
+  plain:`<p>The final check: read the table. Watch how Snowflake checks the <b>result cache</b> first, then uses the warehouse to scan the micro-partition.</p>`,
+  analogy:['📚','Asking the librarian for a book. They first check the "recently returned" shelf (result cache). If it\'s not there, someone fetches it from the archive (storage).'],
+  takeaways:['Same query again within 24 h, with no data change, is answered from the <b>result cache</b> with no warehouse.','<code>SELECT COUNT(*)</code> can be answered from metadata alone.'],
+  preview:T(['MCC','CATEGORY','RISK_LEVEL'],MCC_ROWS,'12 rows returned',7),
+  flow:[
+    {n:'parser', t:'Parse', d:'SELECT all columns from BANKING_DB.RAW.MERCHANT_CATEGORIES.'},
+    {n:'security', t:'SELECT allowed?', d:'SYSADMIN owns the table ✅. TRANSFORMER could also run this, thanks to the future grant.'},
+    {n:'optimizer', t:'Make a plan', d:'The metadata says there is 1 micro-partition and 12 rows. Plan: scan that one partition and return all columns.'},
+    {n:'cache', t:'Result cache: miss', d:'This exact query has not been run since the data changed, so there is no cached answer.'},
+    {n:'wh', t:'Warehouse wakes and scans', d:'AUTO_RESUME again (it had suspended). It reads the micro-partition.', wh:'RUNNING'},
+    {n:'storage', t:'Fetch the micro-partition', d:'Only the needed columns are read (here, all 3).', wh:'RUNNING'},
+    {n:'you', t:'12 rows returned', d:'The result is also saved in the <b>result cache</b> for 24 h.', wh:'RUNNING', commit:true, res:{k:'ok', text:'12 rows returned (see Data tab)'}}
+  ],
+  apply:s=>{},
+  whatif:[
+    {q:'I run the exact same SELECT again a minute later.', tag:'ok', desc:'Result cache hit.', flow:[
+      {n:'parser', t:'Parse', d:'Identical text.'},
+      {n:'security', t:'Still allowed?', d:'The cache is only used if your role can still read the table ✅.'},
+      {n:'cache', t:'Cache HIT', d:'Same query, data unchanged, less than 24 h old. The stored answer is returned and the warehouse is not used.', res:{k:'ok', text:'12 rows returned in ~20 ms (from result cache, 0 credits)'}}]},
+    {q:'I run SELECT COUNT(*) FROM RAW.MERCHANT_CATEGORIES.', tag:'ok', desc:'Metadata already knows.', flow:[
+      {n:'optimizer', t:'Count is in metadata', d:'Each micro-partition\'s row count is stored in the catalog, so there is no need to read data.'},
+      {n:'metadata', t:'Answer from the catalog', d:'1 partition × 12 rows = 12. No warehouse needed.', res:{k:'ok', text:'COUNT(*) = 12  (metadata-only)'}}]},
+    {q:'A REPORTER-role user runs it.', tag:'err', desc:'REPORTER has no access to RAW.', flow:[
+      {n:'security', t:'No USAGE on schema RAW', d:'REPORTER only has access to REPORTING. Snowflake hides objects you cannot see.', res:{k:'err', text:"SQL compilation error:\nObject 'BANKING_DB.RAW.MERCHANT_CATEGORIES' does not exist or not authorized."}}]}
+  ] },
+
+/* ---------------------------------------------------------------- 04 */
+{ ch:'c4', title:'VALIDATION_MODE — a dry run that finds bad rows', sql:
+`USE SCHEMA BANKING_DB.RAW;
+CREATE OR REPLACE TABLE RAW.CUSTOMERS_SANDBOX LIKE RAW.CUSTOMERS;
+
+COPY INTO RAW.CUSTOMERS_SANDBOX
+  FROM @RAW.BANK_S3_STAGE/customers/
+  FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV')
+  VALIDATION_MODE = RETURN_ERRORS;`,
+  terms:[['LIKE RAW.CUSTOMERS','Create an empty table with the <b>same columns</b> as CUSTOMERS. A safe sandbox for experiments.'],['VALIDATION_MODE = RETURN_ERRORS','Read and check the files, <b>report problems, load nothing</b>.']],
+  plain:`<p>Before loading for real, ask Snowflake "what would fail?". It finds customer <b>C1046</b> with credit score <code>N/A</code>, which cannot become a NUMBER(3,0).</p>`,
+  analogy:['🧪','A <b>practice exam</b>: you get your mistakes back, but nothing counts.'],
+  takeaways:['Validation reads files (uses the warehouse) but writes nothing.'],
+  preview:T(['ERROR','FILE','LINE','COLUMN'],[["Numeric value 'N/A' is not recognized",'customers/customers_2024_01_02.csv','…','CREDIT_SCORE']],'VALIDATION_MODE output'),
+  flow:[
+    {n:'metadata', t:'Sandbox table created', d:'<code>LIKE</code> copies only the structure. 0 rows.', commit:true},
+    {n:'wh', t:'Warehouse reads all customer files', d:'Parses every line and tries every conversion…', wh:'RUNNING'},
+    {n:'s3', t:'customers_2024_01_01.csv, _02.csv', d:'Downloaded and checked.', wh:'RUNNING'},
+    {n:'wh', t:'1 problem found', d:'C1046 has CREDIT_SCORE = "N/A", which is not a number.', wh:'RUNNING'},
+    {n:'you', t:'Errors reported, nothing loaded', d:'Storage is not touched and the table still has 0 rows.', wh:'RUNNING', res:{k:'warn', text:"Numeric value 'N/A' is not recognized  (customers_2024_01_02.csv, column CREDIT_SCORE)"}}
+  ],
+  apply:s=>{ put(s,'RAW','CUSTOMERS_SANDBOX',{type:'TABLE',rows:0}); } },
+
+{ ch:'c4', title:'ON_ERROR = CONTINUE — keep the good rows, skip the bad', sql:
+`COPY INTO RAW.CUSTOMERS_SANDBOX
+  FROM @RAW.BANK_S3_STAGE/customers/
+  PATTERN = '.*customers_2024_01_0[12][.]csv'
+  FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV')
+  ON_ERROR = CONTINUE;`,
+  terms:[['PATTERN','A regular expression choosing which files to load. Here: customers_2024_01_01.csv and _02.csv.'],['ON_ERROR = CONTINUE','If a row fails, skip it and keep going. The default is ABORT_STATEMENT (cancel everything).']],
+  plain:`<p>Default behaviour is "one bad row cancels the whole load". With CONTINUE, file 01 loads fully (40 rows) and file 02 loads 13 of its 14 rows (<b>PARTIALLY_LOADED</b>), for a total of 53.</p>`,
+  analogy:['🍎','Sorting apples: ABORT = throw away the whole crate if one apple is bad. CONTINUE = toss the bad apple, keep the rest.'],
+  takeaways:['Always check <code>COPY_HISTORY</code> afterwards to see what was skipped.'],
+  preview:T(['file','status','rows_loaded','errors_seen','first_error'],[['customers_2024_01_01.csv','LOADED','40','0',''],['customers_2024_01_02.csv','PARTIALLY_LOADED','13','1',"Numeric value 'N/A' is not recognized"]],'COPY result'),
+  flow:[
+    {n:'metadata', t:'Load history check', d:'Neither file has been loaded into the sandbox yet.'},
+    {n:'s3', t:'Read 2 files', d:'Pattern matches 01 and 02.', wh:'RUNNING'},
+    {n:'wh', t:'Convert rows: 1 fails, skipped', d:'53 good rows, 1 rejected (C1046).', wh:'RUNNING'},
+    {n:'storage', t:'Write micro-partitions', d:'53 rows stored.', wh:'RUNNING'},
+    {n:'metadata', t:'Commit + load history', d:'Both files are recorded, so they won\'t be loaded again.', wh:'RUNNING', commit:true},
+    {n:'you', t:'Result', d:'One row per file. Look at the Data tab.', wh:'RUNNING', res:{k:'warn', text:'customers_2024_01_01.csv  LOADED            40\ncustomers_2024_01_02.csv  PARTIALLY_LOADED  13  (1 error)'}}
+  ],
+  apply:s=>{ rows(s,'RAW','CUSTOMERS_SANDBOX',53); },
+  whatif:[{q:'Same COPY with the default ON_ERROR (ABORT_STATEMENT).', tag:'err', desc:'One bad row stops everything.', flow:[
+    {n:'wh', t:'Row C1046 fails', d:'With ABORT_STATEMENT the whole statement is rolled back.', wh:'RUNNING'},
+    {n:'you', t:'0 rows loaded', d:'Even file 01, which was perfect, is not loaded.', wh:'RUNNING', res:{k:'err', text:"Numeric value 'N/A' is not recognized\n  File 'customers/customers_2024_01_02.csv', line 11, column CREDIT_SCORE"}}]}] },
+
+{ ch:'c4', title:'Run it again → 0 files. Load metadata, FORCE and TRUNCATE', sql:
+`-- Run it again: 0 files processed - load metadata (64 days) prevents duplicates
+COPY INTO RAW.CUSTOMERS_SANDBOX FROM @RAW.BANK_S3_STAGE/customers/
+  PATTERN = '.*customers_2024_01_0[12][.]csv'
+  FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV') ON_ERROR = CONTINUE;
+
+-- TRUNCATE also clears load metadata (DELETE does not)
+TRUNCATE TABLE RAW.CUSTOMERS_SANDBOX;`,
+  terms:[['TRUNCATE TABLE','Removes all rows <b>and</b> clears the table\'s load history, so COPY would load the files again.'],['COPY INTO','The same COPY as before. This time Snowflake answers <b>"0 files processed"</b>, because it already loaded these files into this table.']],
+  plain:`<p>This is the most important COPY feature for daily pipelines: <b>idempotency</b>, meaning running the same load twice gives the same result. No duplicates.</p>`,
+  analogy:['✅','A <b>"PAID" stamp</b> on an invoice. Hand the same invoice to the cashier twice and the second time they see the stamp and do nothing.'],
+  takeaways:['DELETE FROM removes rows but <b>keeps</b> load history. TRUNCATE removes both.'],
+  flow:[
+    {n:'metadata', t:'Both files already in load history', d:'Same names, same checksums, so skip them.'},
+    {n:'you', t:'Nothing loaded', d:'Still 53 rows.', res:{k:'ok', text:'Copy executed with 0 files processed.'}},
+    {n:'metadata', t:'TRUNCATE', d:'All micro-partitions are detached from the table, and load history is cleared.', commit:true},
+    {n:'you', t:'Sandbox empty again', d:'0 rows. The real pipeline (chapter 05) never touched this sandbox.', res:{k:'ok', text:'Statement executed successfully.'}}
+  ],
+  apply:s=>{ rows(s,'RAW','CUSTOMERS_SANDBOX',0); } },
+
+/* ---------------------------------------------------------------- 05 */
+{ ch:'c5', title:'CREATE PROCEDURE SP_LOAD_RAW_DATA — save the recipe', sql:
+`CREATE TABLE IF NOT EXISTS ETL.ETL_CONTROL ( PIPELINE VARCHAR(30), LAST_LOAD_DATE DATE, NEXT_LOAD_DATE DATE, ... );
+CREATE TABLE IF NOT EXISTS ETL.LOAD_AUDIT  ( RUN_ID VARCHAR(36), PROC_NAME VARCHAR(60), STATUS VARCHAR(20), ... );
+
+CREATE OR REPLACE PROCEDURE ETL.SP_LOAD_RAW_DATA(P_LOAD_DATE VARCHAR)
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS CALLER
+AS
+$$
+  ... 3 dynamic COPY INTO statements + audit + control-table update ...
+$$;`,
+  terms:[['PROCEDURE','A saved, named <b>program</b> made of SQL steps (with variables, IF, loops, error handling).'],['P_LOAD_DATE VARCHAR','An input parameter, e.g. \'2024-01-01\' or \'AUTO\'.'],['EXECUTE AS CALLER','The procedure runs with the permissions of whoever calls it.'],['$$','Marks the start and end of the procedure\'s body.'],['ETL_CONTROL','Remembers which business date to load next.'],['LOAD_AUDIT','A log row for every run: RUNNING → SUCCESS or FAILED.']],
+  plain:`<p>Creating a procedure only <b>stores the code</b>; nothing runs. The next step <code>CALL</code>s it.</p>`,
+  analogy:['📝','Writing a <b>recipe</b> card and putting it in the drawer. No cooking yet.'],
+  takeaways:['Control table = "where am I?". Audit table = "what happened?". Every real pipeline has both.'],
+  flow:[
+    {n:'parser', t:'Parse tables + procedure', d:'The procedure body is checked and stored as text.'},
+    {n:'metadata', t:'Save', d:'ETL_CONTROL (1 row: NEXT_LOAD_DATE = 2024-01-01), LOAD_AUDIT (empty), and SP_LOAD_RAW_DATA.', commit:true},
+    {n:'you', t:'Done', d:'The recipe is saved.', res:{k:'ok', text:'Function SP_LOAD_RAW_DATA successfully created.'}}
+  ],
+  apply:s=>{ s.session.schema='ETL'; put(s,'ETL','ETL_CONTROL',{type:'TABLE',rows:1, note:'NEXT_LOAD_DATE 2024-01-01'}); put(s,'ETL','LOAD_AUDIT',{type:'TABLE',rows:0}); put(s,'ETL','SP_LOAD_RAW_DATA',{type:'PROCEDURE'}); } },
+
+{ ch:'c5', title:'CALL SP_LOAD_RAW_DATA(\'2024-01-01\') — load day 1', sql:`CALL ETL.SP_LOAD_RAW_DATA('2024-01-01');`,
+  terms:[['CALL','Run a stored procedure.']],
+  plain:`<p>One click, and the procedure loads a whole business day: customers, accounts and transactions, then writes an audit row and moves the control date forward.</p>`,
+  analogy:['👨‍🍳','Now the <b>chef follows the recipe</b>, step by step, and writes in the kitchen log what was cooked.'],
+  takeaways:['Customers 40, accounts 58, transactions 318.','The stream on TRANSACTIONS_JSON now shows 318 new rows.'],
+  preview:`${T(['RUN_ID','PROC_NAME','LOAD_DATE','STATUS','ROWS_LOADED'],[['9f3…','SP_LOAD_RAW_DATA','2024-01-01','SUCCESS','416']],'ETL.LOAD_AUDIT')}${T(['PIPELINE','LAST_LOAD_DATE','NEXT_LOAD_DATE'],[['BANK_DAILY','2024-01-01','2024-01-02']],'ETL.ETL_CONTROL')}`,
+  flow:[
+    {n:'parser', t:'CALL the procedure', d:'Snowflake starts running the procedure body line by line.'},
+    {n:'metadata', t:'Audit row: RUNNING', d:'INSERT into LOAD_AUDIT with a new UUID run id.'},
+    {n:'wh', t:'Build the COPY text dynamically', d:'v_suffix = \'2024_01_01\', so the pattern is <code>.*customers_2024_01_01[.]csv</code>. Then <code>EXECUTE IMMEDIATE</code>.', wh:'RUNNING'},
+    {n:'s3', t:'3 COPY INTO statements', d:'customers (40 rows), accounts (58 rows), transactions JSON (318 rows, plus file name, row number and load time).', wh:'RUNNING'},
+    {n:'storage', t:'Rows written to RAW', d:'New micro-partitions for each table. The stream now sees 318 new rows.', wh:'RUNNING'},
+    {n:'metadata', t:'Count from COPY_HISTORY, then update audit + control', d:'LOAD_AUDIT → SUCCESS, 416 rows. ETL_CONTROL → NEXT_LOAD_DATE = 2024-01-02.', wh:'RUNNING', commit:true},
+    {n:'you', t:'Return value', d:'The procedure returns a summary string.', wh:'RUNNING', res:{k:'ok', text:'SUCCESS 2024-01-01 | customers=40 accounts=58 transactions=318 rejected_rows=0'}}
+  ],
+  apply:s=>{ rows(s,'RAW','CUSTOMERS',40); rows(s,'RAW','ACCOUNTS',58); rows(s,'RAW','TRANSACTIONS_JSON',318); rows(s,'RAW','TRANSACTIONS_JSON_STREAM',318); rows(s,'ETL','LOAD_AUDIT',1); s.dbs.BANKING_DB.ETL.ETL_CONTROL.note='NEXT_LOAD_DATE 2024-01-02'; },
+  whatif:[{q:'I CALL it again with the same date.', tag:'ok', desc:'Idempotent thanks to COPY load history.', flow:[
+    {n:'metadata', t:'All 3 files already loaded', d:'Every COPY returns 0 files.'},
+    {n:'you', t:'NO NEW FILES', d:'The audit row says NO_NEW_FILES and the control date is unchanged.', res:{k:'ok', text:'NO NEW FILES for 2024-01-01 (already loaded or not yet arrived)'}}]}] },
+
+/* ---------------------------------------------------------------- 06 */
+{ ch:'c6', title:'CALL SP_BUILD_CORE_LAYER — RAW becomes CORE (and your table catches fraud!)', sql:
+`CALL ETL.SP_BUILD_CORE_LAYER();
+
+-- inside, among other things:
+LEFT JOIN RAW.MERCHANT_CATEGORIES m ON m.MCC = f.MCC
+...
+IFF(m.RISK_LEVEL = 'HIGH', 30, 0) AS R_HIGH_RISK_MCC`,
+  terms:[['CALL ETL.SP_BUILD_CORE_LAYER()','Runs the CORE procedure. Inside it: <b>SCD Type 2</b> for customers (when a customer changes, keep the old row closed and add a new one, so history is preserved) and <b>MERGE</b> ("upsert": insert new rows and update existing ones in one statement) for accounts and transactions.'],['LEFT JOIN RAW.MERCHANT_CATEGORIES','<b>Your table in action!</b> Every transaction is matched to its MCC row to find the risk level.'],["IFF(m.RISK_LEVEL = 'HIGH', 30, 0)",'If the merchant category is HIGH risk, add 30 fraud points.']],
+  plain:`<p>This procedure runs inside one <b>transaction</b> (all or nothing):</p>
+  <ol><li>DIM_CUSTOMER (SCD2): 40 customers inserted</li><li>DIM_ACCOUNT (MERGE): 58 accounts inserted</li><li>FCT_TRANSACTION: 318 new rows from the <b>stream</b></li><li>FRAUD_ALERT: score each debit using 4 rules, <b>one of which uses MERCHANT_CATEGORIES</b></li><li>COMMIT → the stream bookmark moves, so it now shows 0</li><li>AGG_DAILY_BALANCE: running balances</li></ol>`,
+  analogy:['🔍','MERCHANT_CATEGORIES is the <b>"known risky shops" list</b> that a bank investigator keeps next to the pile of receipts. Every receipt from a shop on the HIGH list gets a red mark.'],
+  takeaways:['TXN-0000318: amount 5600 (+40) + MCC 4829 HIGH (+30, from your table) + country AE (+20) = 90 → CRITICAL.','The stream offset advances only on COMMIT. If the procedure fails, nothing is lost.'],
+  preview:`<h4>How TXN-0000318 gets its fraud score</h4>${T(['rule','check','points'],[['HIGH_AMOUNT','5600 ≥ 5000','+40'],['HIGH_RISK_MCC','MCC 4829 → MERCHANT_CATEGORIES says HIGH','+30'],['FOREIGN_MERCHANT','country AE ≠ US','+20'],['VELOCITY','3 txns within 10 min?','+0'],['TOTAL','≥ 80 → CRITICAL','90']],'',1)}${T(['MCC','CATEGORY','RISK_LEVEL'],[['4829','Money Transfer','HIGH']],'The row it matched in your table')}`,
+  flow:[
+    {n:'metadata', t:'BEGIN TRANSACTION', d:'Everything until COMMIT is all-or-nothing.'},
+    {n:'wh', t:'SCD2 on customers', d:'Compare an MD5 hash of each customer\'s attributes. Day 1: all 40 are new, so 40 rows are inserted with IS_CURRENT = TRUE.', wh:'RUNNING'},
+    {n:'wh', t:'MERGE accounts', d:'58 not matched → 58 inserted.', wh:'RUNNING'},
+    {n:'storage', t:'Read the stream → MERGE into FCT_TRANSACTION', d:'The stream returns the 318 new raw JSON rows. They are parsed (<code>RAW_DATA:txn_id::STRING</code> …), de-duplicated, and merged: 318 inserted.', wh:'RUNNING'},
+    {n:'storage', t:'Fraud rules: JOIN to MERCHANT_CATEGORIES', d:'Each debit transaction looks up its MCC in <b>your 12-row table</b>. TXN-0000318 → MCC 4829 → RISK_LEVEL HIGH → +30. Total 90 → <b>CRITICAL</b> alert.', wh:'RUNNING'},
+    {n:'metadata', t:'COMMIT — the stream bookmark moves', d:'All changes become visible at once. The stream offset jumps to "now", so it shows 0 rows.', wh:'RUNNING', commit:true},
+    {n:'wh', t:'CTAS AGG_DAILY_BALANCE', d:'Running balance per account with a window function. (DDL auto-commits, so this runs after COMMIT.)', wh:'RUNNING'},
+    {n:'you', t:'Summary', d:'Check the Account tab: CORE is filled.', wh:'RUNNING', res:{k:'ok', text:'SUCCESS | dim_customer: 0 expired, 40 new versions | dim_account: 58 inserted, 0 updated | fct_transaction: 318 inserted, 0 updated | fraud_alerts: …'}}
+  ],
+  apply:s=>{ put(s,'CORE','DIM_CUSTOMER',{type:'TABLE',rows:40,note:'SCD2'}); put(s,'CORE','DIM_ACCOUNT',{type:'TABLE',rows:58,note:'SCD1'}); put(s,'CORE','FCT_TRANSACTION',{type:'TABLE',rows:318}); put(s,'CORE','FRAUD_ALERT',{type:'TABLE',rows:'✓',note:'uses MERCHANT_CATEGORIES'}); put(s,'CORE','AGG_DAILY_BALANCE',{type:'TABLE',rows:'✓'}); rows(s,'RAW','TRANSACTIONS_JSON_STREAM',0); put(s,'ETL','SP_BUILD_CORE_LAYER',{type:'PROCEDURE'}); rows(s,'ETL','LOAD_AUDIT',2); },
+  quiz:[{q:'If MERCHANT_CATEGORIES were empty (you forgot the COPY), what would happen to TXN-0000318?', o:['Procedure fails','LEFT JOIN finds no match, RISK_LEVEL is NULL, +0 points, so its score is 60 (HIGH, not CRITICAL)','It is deleted'], a:1, why:'A LEFT JOIN keeps the transaction even without a match, but the HIGH_RISK_MCC rule silently gives 0. Missing reference data causes quiet bugs!'}] },
+
+/* ---------------------------------------------------------------- 07 */
+{ ch:'c7', title:'Day 2 — incremental load & SCD2 history', sql:
+`CALL ETL.SP_LOAD_RAW_DATA('2024-01-02');      -- note rejected_rows=1 (bad credit score)
+CALL ETL.SP_BUILD_CORE_LAYER();               -- see "expired" and "updated" counts`,
+  terms:[["CALL ETL.SP_LOAD_RAW_DATA('2024-01-02')",'Same loader, next business day. <b>Incremental</b> means only the new day\'s files are processed.'],['CALL ETL.SP_BUILD_CORE_LAYER()','Same CORE builder. The stream gives it only the transactions added since the last run.']],
+  plain:`<p>New day, new files. Customer <b>C1010</b> moved from PREMIER to PRIVATE, account <b>A20005</b> was frozen, and TXN-0000193 changed from PENDING to POSTED.</p>`,
+  analogy:['📸','SCD2 is like a <b>photo album</b>: you don\'t throw away last year\'s photo, you add a new one and write the dates under each.'],
+  takeaways:['SCD2 (customers) keeps history. SCD1 (accounts) overwrites. MERGE on TXN_ID prevents duplicate transactions.'],
+  preview:T(['CUSTOMER_ID','SEGMENT','VALID_FROM','VALID_TO','IS_CURRENT'],[['C1010','PREMIER','2024-01-01 …','2024-01-02 06:00:00','FALSE'],['C1010','PRIVATE','2024-01-02 06:00:00',null,'TRUE']],'CORE.DIM_CUSTOMER after day 2 (SCD2)'),
+  flow:[
+    {n:'s3', t:'Load day-2 files', d:'Customers: 13 loaded, 1 rejected (C1046 "N/A"). The new transactions go into the stream.', wh:'RUNNING'},
+    {n:'wh', t:'SCD2 step 1a: expire changed rows', d:'C1010\'s hash changed, so the old row gets VALID_TO = 2024-01-02 06:00 and IS_CURRENT = FALSE.', wh:'RUNNING'},
+    {n:'wh', t:'SCD2 step 1b: insert new versions', d:'A new C1010 row (PRIVATE, IS_CURRENT = TRUE), plus brand-new customers.', wh:'RUNNING'},
+    {n:'wh', t:'MERGE accounts (SCD1)', d:'A20005 ACTIVE → FROZEN, overwritten in place.', wh:'RUNNING'},
+    {n:'storage', t:'MERGE transactions from the stream', d:'TXN-0000193 matched → status updated to POSTED, still 1 row.', wh:'RUNNING'},
+    {n:'metadata', t:'COMMIT', d:'Stream back to 0.', wh:'RUNNING', commit:true},
+    {n:'you', t:'Done', d:'History is preserved and there are no duplicates.', wh:'RUNNING', res:{k:'ok', text:'SUCCESS 2024-01-02 | customers=13 … rejected_rows=1\nSUCCESS | dim_customer: n expired, n new versions | dim_account: … updated | fct_transaction: … inserted, … updated'}}
+  ],
+  apply:s=>{ rows(s,'RAW','CUSTOMERS',53); rows(s,'ETL','LOAD_AUDIT',4); s.dbs.BANKING_DB.ETL.ETL_CONTROL.note='NEXT_LOAD_DATE 2024-01-03'; s.dbs.BANKING_DB.CORE.DIM_CUSTOMER.rows='40+'; } },
+
+/* ---------------------------------------------------------------- 08 */
+{ ch:'c8', title:'TASKS — run the pipeline automatically every morning', sql:
+`CREATE OR REPLACE TASK ETL.T_LOAD_RAW
+  WAREHOUSE = ETL_WH
+  SCHEDULE = 'USING CRON 0 6 * * * America/Los_Angeles'
+AS CALL ETL.SP_LOAD_RAW_DATA('AUTO');
+
+CREATE OR REPLACE TASK ETL.T_BUILD_CORE
+  WAREHOUSE = ETL_WH
+  AFTER ETL.T_LOAD_RAW
+  WHEN SYSTEM$STREAM_HAS_DATA('RAW.TRANSACTIONS_JSON_STREAM')
+AS CALL ETL.SP_BUILD_CORE_LAYER();
+
+CREATE OR REPLACE TASK ETL.T_DQ_CHECKS WAREHOUSE = ETL_WH AFTER ETL.T_BUILD_CORE
+AS CALL ETL.SP_DATA_QUALITY_CHECKS();
+
+SELECT SYSTEM$TASK_DEPENDENTS_ENABLE('BANKING_DB.ETL.T_LOAD_RAW');
+EXECUTE TASK ETL.T_LOAD_RAW;`,
+  terms:[['TASK','A scheduled job inside Snowflake that runs one SQL statement (often a CALL).'],["USING CRON 0 6 * * *",'Every day at 06:00 (minute 0, hour 6), Los Angeles time.'],['AFTER','Run after another task finishes. This builds a <b>DAG</b> (a chain or graph of tasks).'],['WHEN SYSTEM$STREAM_HAS_DATA','Only run if the stream has new rows. The check is free (no warehouse).'],['SYSTEM$TASK_DEPENDENTS_ENABLE','Tasks start SUSPENDED. This resumes the whole graph.'],['EXECUTE TASK','Run it now instead of waiting for 6 AM.']],
+  plain:`<p>T_LOAD_RAW → T_BUILD_CORE → T_DQ_CHECKS. The <b>Scheduler</b> in Cloud Services is the alarm clock.</p>`,
+  analogy:['⏰','A set of <b>dominoes</b> on a timer: the clock pushes the first one at 6 AM, and each one knocks over the next, but only if there is something to do.'],
+  takeaways:['Each task borrows the warehouse only while it runs.','With no new data, the child task is SKIPPED and costs nothing.'],
+  flow:[
+    {n:'metadata', t:'3 tasks saved (SUSPENDED)', d:'New tasks are created switched off, then TASK_DEPENDENTS_ENABLE resumes all three.', commit:true},
+    {n:'sched', t:'06:00 (or EXECUTE TASK): root fires', d:'The scheduler starts T_LOAD_RAW.'},
+    {n:'wh', t:'T_LOAD_RAW runs SP_LOAD_RAW_DATA(\'AUTO\')', d:'AUTO reads NEXT_LOAD_DATE = 2024-01-03 from ETL_CONTROL and loads that day.', wh:'RUNNING'},
+    {n:'sched', t:'Check WHEN for T_BUILD_CORE', d:'SYSTEM$STREAM_HAS_DATA → TRUE. This check happens in Cloud Services with no warehouse.', wh:'RUNNING'},
+    {n:'wh', t:'T_BUILD_CORE, then T_DQ_CHECKS', d:'The core is built, then the data-quality checks run (orphans, duplicates, multiple current SCD rows, null amounts).', wh:'RUNNING'},
+    {n:'you', t:'TASK_HISTORY', d:'All 3 SUCCEEDED.', wh:'RUNNING', res:{k:'ok', text:'T_LOAD_RAW     SUCCEEDED\nT_BUILD_CORE   SUCCEEDED\nT_DQ_CHECKS    SUCCEEDED  {"status":"PASS",…}'}}
+  ],
+  apply:s=>{ put(s,'ETL','T_LOAD_RAW',{type:'TASK',note:'06:00 daily'}); put(s,'ETL','T_BUILD_CORE',{type:'TASK',note:'AFTER T_LOAD_RAW'}); put(s,'ETL','T_DQ_CHECKS',{type:'TASK',note:'AFTER T_BUILD_CORE'}); put(s,'ETL','SP_DATA_QUALITY_CHECKS',{type:'PROCEDURE'}); },
+  whatif:[{q:'EXECUTE TASK again when there are no new files.', tag:'ok', desc:'The child is skipped for free.', flow:[
+    {n:'sched', t:'Root fires', d:'T_LOAD_RAW runs.'},
+    {n:'wh', t:'NO NEW FILES', d:'All COPYs find nothing new.', wh:'RUNNING'},
+    {n:'sched', t:'WHEN = FALSE', d:'The stream is empty, so T_BUILD_CORE and T_DQ_CHECKS are SKIPPED. No warehouse is used for them.', wh:'SUSPENDED', res:{k:'ok', text:'T_LOAD_RAW SUCCEEDED (NO NEW FILES)\nT_BUILD_CORE SKIPPED'}}]}] },
+
+/* ---------------------------------------------------------------- 09 */
+{ ch:'c9', title:'Result cache & pruning — why the 2nd run is instant', sql:
+`SELECT c.SEGMENT, f.CHANNEL, COUNT(*) AS TXNS, SUM(f.AMOUNT) AS VOLUME
+FROM CORE.FCT_TRANSACTION f
+JOIN CORE.DIM_CUSTOMER c ON c.CUSTOMER_ID = f.CUSTOMER_ID AND c.IS_CURRENT = TRUE
+WHERE f.TXN_DATE = '2024-01-02'
+GROUP BY c.SEGMENT, f.CHANNEL
+ORDER BY VOLUME DESC;
+-- …then run the exact same query again`,
+  terms:[["WHERE f.TXN_DATE = '2024-01-02'",'A filter. Because FCT_TRANSACTION is <code>CLUSTER BY (TXN_DATE)</code>, the optimizer can <b>skip</b> micro-partitions whose min/max dates don\'t include 2024-01-02. This is called <b>pruning</b>.'],['GROUP BY','Combine rows into one row per segment and channel.']],
+  plain:`<p>Run 1 uses the warehouse, with pruning helping it read less. Run 2 is identical, so it is answered from the <b>result cache</b> in milliseconds with no warehouse.</p>`,
+  analogy:['🧮','Run 1 = doing a sum by hand. Run 2 = your friend asks the same sum and you just read your previous answer.'],
+  takeaways:['Cache rules: same text, same role access, data unchanged, less than 24 h.','<code>ALTER SESSION SET USE_CACHED_RESULT = FALSE</code> turns it off for honest benchmarking.'],
+  flow:[
+    {n:'optimizer', t:'Plan + pruning', d:'Using the metadata min/max per micro-partition, only the partitions that may contain 2024-01-02 are scanned.'},
+    {n:'cache', t:'Run 1: cache miss', d:'Never run before.'},
+    {n:'wh', t:'Scan, join, aggregate', d:'Reads the needed partitions and only the needed columns (SEGMENT, CHANNEL, AMOUNT…).', wh:'RUNNING'},
+    {n:'storage', t:'Read pruned partitions', d:'Fewer files means faster and cheaper.', wh:'RUNNING'},
+    {n:'you', t:'Run 1 result (and stored in cache)', d:'~1 s.', wh:'RUNNING', res:{k:'ok', text:'Run 1: 8 rows · warehouse used'}},
+    {n:'cache', t:'Run 2: cache HIT', d:'Same text, same data. The stored answer is returned.', wh:'RUNNING'},
+    {n:'you', t:'Run 2 result', d:'Milliseconds, 0 credits.', res:{k:'ok', text:'Run 2: 8 rows · from result cache · no warehouse'}}
+  ],
+  apply:s=>{} },
+
+{ ch:'c9', title:'Time Travel & zero-copy clone — the undo button', sql:
+`UPDATE CORE.DIM_ACCOUNT SET STATUS = 'CLOSED' WHERE ACCOUNT_ID = 'A20001';   -- oops!
+SET bad_query_id = LAST_QUERY_ID();
+SELECT ACCOUNT_ID, STATUS FROM CORE.DIM_ACCOUNT BEFORE(STATEMENT => $bad_query_id) WHERE ACCOUNT_ID = 'A20001';
+CREATE OR REPLACE TABLE CORE.DIM_ACCOUNT_RESTORED CLONE CORE.DIM_ACCOUNT BEFORE(STATEMENT => $bad_query_id);
+-- … restore the row, then:
+DROP TABLE CORE.DIM_ACCOUNT_RESTORED;  UNDROP TABLE CORE.DIM_ACCOUNT_RESTORED;`,
+  terms:[['BEFORE(STATEMENT => $bad_query_id)','Time Travel: "show me the table <b>as it was just before</b> that query ran".'],['CLONE','<b>Zero-copy clone</b>: the new table points at the same micro-partitions. No data is copied, so it is instant and free until one side changes.'],['UNDROP','Bring back a dropped table (within the retention period).']],
+  plain:`<p>Remember: micro-partitions are <b>never edited</b>. An UPDATE writes a <i>new</i> partition and keeps the old one for the retention period. Time Travel just reads the old one.</p>`,
+  analogy:['💾','Like Google Docs <b>version history</b>: every save is a new version, and older versions are still there to look at or restore.'],
+  takeaways:['This is also why the CREATE OR REPLACE accident (⭐ What if?) can be recovered within the retention window.'],
+  flow:[
+    {n:'wh', t:'UPDATE writes a new partition', d:'The partition holding A20001 is rewritten with STATUS = CLOSED. The old partition is kept, not deleted.', wh:'RUNNING'},
+    {n:'storage', t:'Old + new partitions both exist', d:'The table now points to the new one. The old one is kept for Time Travel.', wh:'RUNNING'},
+    {n:'metadata', t:'BEFORE(STATEMENT) → old pointer', d:'Metadata knows which partitions the table used before that query ID.', wh:'RUNNING'},
+    {n:'metadata', t:'CLONE = copy the pointers', d:'DIM_ACCOUNT_RESTORED is created instantly, pointing at the old partitions. 0 bytes copied.', wh:'RUNNING', commit:true},
+    {n:'you', t:'Restored', d:'A20001 is ACTIVE again. DROP/UNDROP shows dropped tables can come back too.', wh:'RUNNING', res:{k:'ok', text:'A20001 | ACTIVE   (restored from Time Travel)'}}
+  ],
+  apply:s=>{} },
+
+/* ---------------------------------------------------------------- 10 */
+{ ch:'c10', title:'Secure views + least privilege', sql:
+`CREATE OR REPLACE SECURE VIEW REPORTING.V_DAILY_FRAUD_SUMMARY AS
+SELECT TXN_DATE AS ALERT_DATE, ALERT_LEVEL, COUNT(*) AS ALERTS, ROUND(SUM(AMOUNT), 2) AS AMOUNT_AT_RISK
+  FROM CORE.FRAUD_ALERT
+ GROUP BY TXN_DATE, ALERT_LEVEL;
+
+USE ROLE REPORTER;
+SELECT * FROM REPORTING.V_DAILY_FRAUD_SUMMARY;   -- works (future grant on views)
+SELECT * FROM CORE.DIM_CUSTOMER LIMIT 5;         -- fails: not authorized`,
+  terms:[['SECURE VIEW','A saved query that looks like a table. "Secure" hides its definition and blocks optimizer tricks that could leak hidden rows.'],['USE ROLE REPORTER','Test as a BI user to prove they can only see REPORTING.']],
+  plain:`<p>A view stores <b>no data</b>, only the SELECT. When REPORTER reads it, the query runs on CORE using the <i>view owner\'s</i> rights. REPORTER never needs access to CORE itself.</p>`,
+  analogy:['🪟','A <b>shop window</b>: customers see the products on display, but cannot walk into the stockroom.'],
+  takeaways:['Remember the future grant on views from chapter 02? It made this work with no extra GRANT.'],
+  flow:[
+    {n:'metadata', t:'View saved', d:'Only the SQL text is stored. The future grant fires: REPORTER gets SELECT.', commit:true},
+    {n:'consumer', t:'REPORTER queries the view', d:'A BI user with the REPORTER badge.'},
+    {n:'security', t:'Allowed on view ✅ / denied on CORE ❌', d:'The view runs with its owner\'s rights. Direct access to CORE is refused.'},
+    {n:'wh', t:'View query executes', d:'Reads FRAUD_ALERT and aggregates it.', wh:'RUNNING'},
+    {n:'you', t:'Results + an expected error', d:'This proves least privilege works.', wh:'RUNNING', res:{k:'warn', text:"V_DAILY_FRAUD_SUMMARY → rows ✓\nCORE.DIM_CUSTOMER → Schema 'BANKING_DB.CORE' does not exist or not authorized."}}
+  ],
+  apply:s=>{ put(s,'REPORTING','V_CUSTOMER_360',{type:'VIEW'}); put(s,'REPORTING','V_DAILY_FRAUD_SUMMARY',{type:'VIEW'}); } },
+
+{ ch:'c10', title:'Unload to S3 & Secure Data Sharing', sql:
+`CREATE OR REPLACE STAGE ETL.EXPORT_STAGE URL = 's3://demo-bank-exports/' STORAGE_INTEGRATION = S3_BANK_INT;
+COPY INTO @ETL.EXPORT_STAGE/fraud_summary/
+  FROM (SELECT * FROM REPORTING.V_DAILY_FRAUD_SUMMARY ORDER BY ALERT_DATE)
+  FILE_FORMAT = (TYPE = CSV COMPRESSION = NONE) HEADER = TRUE OVERWRITE = TRUE;
+
+USE ROLE ACCOUNTADMIN;
+CREATE OR REPLACE SHARE BANK_FRAUD_SHARE;
+GRANT USAGE ON DATABASE BANKING_DB TO SHARE BANK_FRAUD_SHARE;
+GRANT USAGE ON SCHEMA BANKING_DB.REPORTING TO SHARE BANK_FRAUD_SHARE;
+GRANT SELECT ON VIEW BANKING_DB.REPORTING.V_DAILY_FRAUD_SUMMARY TO SHARE BANK_FRAUD_SHARE;
+ALTER SHARE BANK_FRAUD_SHARE ADD ACCOUNTS = PARTNERORG.PARTNER_ACCOUNT;`,
+  terms:[['COPY INTO @ETL.EXPORT_STAGE/fraud_summary/','The <b>reverse</b> of loading: table/query → files in S3 ("unload").'],['SHARE','Gives another Snowflake account <b>live, read-only</b> access to selected objects. No copy, no file.'],['ADD ACCOUNTS','Which partner account can see the share.']],
+  plain:`<p>Two ways to deliver data outside: <b>files</b> (unload to S3, for systems that are not Snowflake) or a <b>share</b> (the partner queries your live data with their own warehouse).</p>`,
+  analogy:['📦','Unload = <b>mailing a printed copy</b>. Share = giving a partner a <b>read-only window</b> into your live data: always up to date, nothing copied.'],
+  takeaways:['A share copies 0 bytes. The consumer pays for their own compute.','You\'ve now followed data from S3 files all the way to a partner! 🎉'],
+  flow:[
+    {n:'wh', t:'Run the view query', d:'The warehouse computes the fraud summary.', wh:'RUNNING'},
+    {n:'s3', t:'Write CSV to demo-bank-exports', d:'The same storage integration (it allows this bucket too) is used to write <code>fraud_summary/data_0_0_0.csv</code>.', wh:'RUNNING'},
+    {n:'metadata', t:'Create share + grants', d:'The share is a list of pointers: database → schema → view.', wh:'SUSPENDED', commit:true},
+    {n:'consumer', t:'Partner account queries live', d:'PARTNER_ACCOUNT mounts the share as a database and queries it with <b>its own</b> warehouse. Your storage is read directly.'},
+    {n:'you', t:'Pipeline complete! 🎉', d:'S3 files → RAW → CORE → REPORTING → BI, export and partner.', res:{k:'ok', text:'Unloaded 1 file to s3://demo-bank-exports/fraud_summary/\nShare BANK_FRAUD_SHARE successfully created.'}}
+  ],
+  apply:s=>{ put(s,'ETL','EXPORT_STAGE',{type:'STAGE',note:'→ s3://demo-bank-exports/'}); s.shares.BANK_FRAUD_SHARE='→ PARTNERORG.PARTNER_ACCOUNT'; s.session.role='SYSADMIN'; } }
+];
+
+/* =====================================================================
+   4. Pre-compute account state after each step
+   ===================================================================== */
+const STATES = []; { let s = clone(INIT); STEPS.forEach(st => { s = clone(s); (st.apply || (()=>{}))(s); STATES.push(s); }); }
+const before = i => i === 0 ? INIT : STATES[i-1];
+
+function flatten(s){
+  const m = {};
+  Object.entries(s.warehouses).forEach(([k,v]) => m['wh:'+k] = v);
+  Object.entries(s.integrations).forEach(([k,v]) => m['int:'+k] = v);
+  Object.entries(s.roles).forEach(([k,v]) => m['role:'+k] = v);
+  Object.entries(s.shares).forEach(([k,v]) => m['share:'+k] = v);
+  s.futureGrants.forEach(g => m['fg:'+g] = 1);
+  Object.entries(s.dbs).forEach(([d,schemas]) => { m['db:'+d] = 1; Object.entries(schemas).forEach(([sc,objs]) => { m['sc:'+d+'.'+sc] = 1; Object.entries(objs).forEach(([o,v]) => m['ob:'+d+'.'+sc+'.'+o] = JSON.stringify(v)); }); });
+  return m;
+}
+
+/* =====================================================================
+   5. UI state + rendering
+   ===================================================================== */
+let cur = 0, hop = -1, scen = null, tab = 'account', playing = null, selTerm = null;
+const visited = new Set(JSON.parse(localStorage.getItem('sfbs_visited') || '[]'));
+const openCh = new Set();
+
+const flow = () => scen === null ? STEPS[cur].flow : STEPS[cur].whatif[scen].flow;
+const commitIdx = () => { const f = STEPS[cur].flow; const i = f.findIndex(h => h.commit); return i < 0 ? f.length - 1 : i; };
+const committed = () => scen === null && hop >= commitIdx();
+const shownState = () => committed() ? STATES[cur] : before(cur);
+
+function renderSide(){
+  openCh.add(STEPS[cur].ch);
+  $('#side').innerHTML = CHAPTERS.map(c => {
+    const items = STEPS.map((s,i) => ({s,i})).filter(x => x.s.ch === c.id);
+    return '<div class="ch' + (openCh.has(c.id) ? ' open' : '') + '" data-ch="' + c.id + '"><div class="chh"><span class="num">' + c.num + '</span>' + c.name + '<span class="arr">▶</span></div><div class="stl">' +
+      items.map(x => '<div class="st' + (x.i === cur ? ' on' : '') + (visited.has(x.i) ? ' done' : '') + '" data-i="' + x.i + '"><span class="ck">' + (visited.has(x.i) ? '✔' : '○') + '</span><span>' + (x.s.featured ? '<span class="star">⭐ </span>' : '') + esc(x.s.title) + '</span></div>').join('') +
+      '</div></div>';
+  }).join('');
+  $('#side').querySelectorAll('.chh').forEach(h => h.onclick = () => { const id = h.parentNode.dataset.ch; openCh.has(id) ? openCh.delete(id) : openCh.add(id); h.parentNode.classList.toggle('open'); });
+  $('#side').querySelectorAll('.st').forEach(e => e.onclick = () => go(+e.dataset.i));
+  const done = visited.size; $('#prog div').style.width = (100 * done / STEPS.length) + '%';
+  $('#progtxt').textContent = 'Step ' + (cur + 1) + ' / ' + STEPS.length;
+}
+
+function renderStep(){
+  const s = STEPS[cur], c = CHAPTERS.find(x => x.id === s.ch);
+  $('#stepCard').innerHTML =
+    '<div class="crumb">Worksheet <b>' + c.num + '</b> · ' + c.name + '</div>' +
+    '<h2 class="title">' + esc(s.title) + (s.featured ? '<span class="feat">⭐ DEEP DIVE</span>' : '') + '</h2>' +
+    '<div class="plain">' + s.plain + '</div>' +
+    (s.analogy ? '<div class="analogy"><div class="ic">' + s.analogy[0] + '</div><div><b>Real-life analogy:</b> ' + s.analogy[1] + '</div></div>' : '') +
+    (s.takeaways ? '<ul class="takeaways">' + s.takeaways.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '');
+  // pipeline highlight on step 1
+  if (cur === 1) ['p1','p2','p3','p4'].forEach((id,k) => { const e = document.getElementById(id); if (e) e.classList.toggle('on', hop >= 0 && Math.min(3, Math.floor(hop * 4 / 5)) === k); });
+  renderSQL();
+}
+
+const KW = /\b(CREATE|OR|REPLACE|TABLE|IF|NOT|EXISTS|SELECT|FROM|WHERE|AND|AS|USE|ROLE|SCHEMA|DATABASE|WAREHOUSE|WITH|COPY|INTO|STAGE|GRANT|ON|TO|ALL|FUTURE|TABLES|VIEWS|USAGE|CALL|PROCEDURE|RETURNS|LANGUAGE|SQL|EXECUTE|CALLER|TASK|SCHEDULE|AFTER|WHEN|JOIN|LEFT|GROUP|BY|ORDER|LIMIT|UPDATE|SET|DROP|UNDROP|CLONE|BEFORE|SECURE|VIEW|SHARE|ALTER|STREAM|LIST|DESC|INTEGRATION|TRUNCATE|FILE|FORMAT|TYPE|LIKE|DEFAULT|NULL|TRUE|FALSE|VARCHAR|NUMBER|VARIANT|TIMESTAMP_NTZ|DATE|IFF|COUNT|SUM|ROUND|DESC|USING|CRON)\b/g;
+function colorPlain(t){
+  // t is raw text without comments; escape, then color strings and keywords
+  const parts = t.split(/('[^']*')/g);
+  return parts.map((p,i) => i % 2 ? '<span class="str">' + esc(p) + '</span>' : esc(p).replace(KW, '<span class="kw">$1</span>')).join('');
+}
+function renderSQL(){
+  const s = STEPS[cur];
+  if (!s.sql){ $('#sqlCard').classList.add('hidden'); return; }
+  $('#sqlCard').classList.remove('hidden');
+  const sql = s.sql, terms = s.terms || [];
+  const claimed = []; // [start,end,type,idx]
+  let m; const cre = /--.*$/gm; while ((m = cre.exec(sql))) claimed.push([m.index, m.index + m[0].length, 'cm']);
+  const overlaps = (a,b) => claimed.some(c => a < c[1] && b > c[0]);
+  terms.forEach(([w], idx) => {
+    let from = 0, p;
+    while ((p = sql.indexOf(w, from)) >= 0){ if (!overlaps(p, p + w.length)){ claimed.push([p, p + w.length, 'term', idx]); break; } from = p + 1; }
+  });
+  claimed.sort((a,b) => a[0] - b[0]);
+  let html = '', pos = 0;
+  claimed.forEach(c => {
+    html += colorPlain(sql.slice(pos, c[0]));
+    const txt = sql.slice(c[0], c[1]);
+    html += c[2] === 'cm' ? '<span class="cm">' + esc(txt) + '</span>' : '<span class="term' + (selTerm === c[3] ? ' sel' : '') + '" data-t="' + c[3] + '">' + esc(txt) + '</span>';
+    pos = c[1];
+  });
+  html += colorPlain(sql.slice(pos));
+  const t = selTerm !== null && terms[selTerm];
+  $('#sqlCard').innerHTML = '<div class="sqlhead"><span class="lbl">📝 The SQL</span>' + (terms.length ? '<span class="hint">👆 click the words with a yellow underline to see what they mean</span>' : '') + '</div>' +
+    '<div class="sqlbox">' + html + '</div>' +
+    (terms.length ? '<div class="explain' + (t ? '' : ' empty') + '">' + (t ? '<span class="w">' + esc(t[0]) + '</span> &nbsp;' + t[1] : 'Click a highlighted word above, e.g. <b>' + esc(terms[0][0]) + '</b>') + '</div>' : '');
+  $('#sqlCard').querySelectorAll('.term').forEach(e => { e.onclick = () => { selTerm = +e.dataset.t; renderSQL(); }; });
+}
+
+/* ---------- diagram ---------- */
+function buildDiagram(){
+  const svg = $('#diag');
+  let h = '<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+          '<marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#29b5e8"/></marker></defs>';
+  // cloud services container
+  h += '<rect class="cs-outer" x="200" y="10" width="480" height="118" rx="14" fill="#f8f5ff" stroke="#cbb8ff" stroke-width="1.5"/>';
+  h += '<text x="214" y="34" font-size="14" font-weight="700" fill="#5b34d6">🧠 Cloud Services — the brain (always on, no warehouse needed)</text>';
+  // layer labels on left
+  h += '<g font-size="12" fill="#5f6b7a"><text x="22" y="200" font-weight="700" fill="#ff7a1a">💪 Compute</text><text x="22" y="216">does the heavy work,</text><text x="22" y="231">billed per second</text>' +
+       '<text x="22" y="345" font-weight="700" fill="#0f9d8a">🗄 Storage</text><text x="22" y="361">holds table data,</text><text x="22" y="376">separate from compute</text></g>';
+  Object.entries(NODES).forEach(([id,n]) => {
+    const [stroke, fill] = LAYER_COLORS[n.layer];
+    h += '<g class="nd" id="nd-' + id + '"><rect class="box" x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5"/>';
+    if (n.w < 100){
+      h += '<text x="' + (n.x + n.w/2) + '" y="' + (n.y + 27) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + stroke + '">' + n.label + '</text>' +
+           '<text x="' + (n.x + n.w/2) + '" y="' + (n.y + 45) + '" text-anchor="middle" font-size="10.5" fill="#5f6b7a">' + n.sub + '</text>';
+    } else {
+      h += '<text x="' + (n.x + 12) + '" y="' + (n.y + 22) + '" font-size="13.5" font-weight="700" fill="' + stroke + '">' + n.label + '</text>' +
+           '<text x="' + (n.x + 12) + '" y="' + (n.y + 39) + '" font-size="10.5" fill="#5f6b7a">' + n.sub + '</text>';
+    }
+    h += '<g id="dyn-' + id + '"></g></g>';
+  });
+  h += '<line id="trail" class="trail" x1="0" y1="0" x2="0" y2="0" stroke="#29b5e8" stroke-width="2.5" marker-end="url(#ah)" opacity="0"/>';
+  h += '<circle id="packet" r="9" fill="#29b5e8" stroke="#fff" stroke-width="3" opacity="0" filter="url(#glow)"/>';
+  svg.innerHTML = h;
+}
+const center = id => { const n = NODES[id]; return [n.x + n.w/2, n.y + n.h/2]; };
+let animId = 0;
+function movePacket(fromId, toId){
+  const p = $('#packet'), tr = $('#trail'); const myId = ++animId;
+  const [x1,y1] = fromId ? center(fromId) : center(toId), [x2,y2] = center(toId);
+  p.setAttribute('opacity', 1);
+  if (fromId && fromId !== toId){ tr.setAttribute('x1', x1); tr.setAttribute('y1', y1); tr.setAttribute('x2', x2); tr.setAttribute('y2', y2); tr.setAttribute('opacity', .8); } else tr.setAttribute('opacity', 0);
+  const t0 = performance.now(), dur = fromId && fromId !== toId ? 650 : 1;
+  (function step(t){
+    if (myId !== animId) return;
+    const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2)/2;
+    p.setAttribute('cx', x1 + (x2 - x1) * e); p.setAttribute('cy', y1 + (y2 - y1) * e);
+    if (k < 1) requestAnimationFrame(step); else setTimeout(() => { if (myId === animId) tr.setAttribute('opacity', 0); }, 500);
+  })(t0);
+}
+function whState(){
+  const f = flow(); let st = 'SUSPENDED';
+  for (let i = 0; i <= hop && i < f.length; i++) if (f[i].wh) st = f[i].wh;
+  return st;
+}
+function renderDiagram(prevNode){
+  const f = flow(), h = hop >= 0 ? f[hop] : null, visitedNodes = new Set(f.slice(0, hop + 1).map(x => x.n));
+  Object.keys(NODES).forEach(id => {
+    const g = document.getElementById('nd-' + id);
+    g.classList.toggle('active', !!h && h.n === id);
+    g.classList.toggle('visited', visitedNodes.has(id) && !(h && h.n === id));
+    g.classList.toggle('dim', hop >= 0 && !visitedNodes.has(id) && !f.some(x => x.n === id));
+  });
+  const S = shownState();
+  // you: session
+  $('#dyn-you').innerHTML = '<g font-size="10.5" font-family="ui-monospace,Menlo,monospace" fill="#34414f">' +
+    '<text x="30" y="68">role: ' + esc(S.session.role) + '</text><text x="30" y="83">wh:   ' + esc(S.session.wh) + '</text><text x="30" y="98">db:   ' + esc(S.session.db) + '</text><text x="30" y="113">sch:  ' + esc(S.session.schema) + '</text></g>';
+  // warehouse status
+  const ws = whState(), col = ws === 'RUNNING' ? '#1f9d55' : ws === 'RESUMING' ? '#d08a00' : '#8a94a3';
+  const exists = !!S.warehouses.ETL_WH || ws !== 'SUSPENDED';
+  let wh = '<g><circle cx="216" cy="222" r="7" fill="' + col + '"' + (ws !== 'SUSPENDED' ? ' class="pulse"' : '') + '/><text x="230" y="226" font-size="12.5" font-weight="700" fill="' + col + '">' + (exists ? ws : 'not created yet') + '</text>' +
+           '<text x="230" y="243" font-size="10.5" fill="#5f6b7a">' + (ws === 'RUNNING' ? 'servers on — credits are being used' : ws === 'RESUMING' ? 'waking up (≈1–2 s)…' : exists ? 'servers off — costs 0 credits' : '') + '</text>';
+  for (let i = 0; i < 4; i++) wh += '<rect x="' + (470 + i*48) + '" y="205" width="38" height="38" rx="6" fill="' + (ws === 'RUNNING' ? '#ffd7b8' : '#eceff3') + '" stroke="' + (ws === 'RUNNING' ? '#ff7a1a' : '#cfd6de') + '"/><text x="' + (489 + i*48) + '" y="229" text-anchor="middle" font-size="14">' + (ws === 'RUNNING' ? '⚙️' : '💤') + '</text>';
+  $('#dyn-wh').innerHTML = wh + '</g>';
+  // storage blocks
+  const tbls = [];
+  Object.entries(S.dbs).forEach(([d,schemas]) => Object.entries(schemas).forEach(([sc,objs]) => Object.entries(objs).forEach(([o,v]) => { if (v.type === 'TABLE') tbls.push({name: sc + '.' + o, rows: v.rows}); })));
+  const withData = tbls.filter(t => t.rows && t.rows !== 0);
+  let st = '';
+  if (!withData.length) st = '<text x="214" y="370" font-size="12" fill="#8a94a3" font-style="italic">' + (tbls.length ? tbls.length + ' table(s) defined, but all empty → 0 micro-partitions, 0 bytes' : 'empty — no tables yet') + '</text>';
+  withData.slice(0, 6).forEach((t,i) => {
+    const x = 212 + (i % 3) * 156, y = 348 + Math.floor(i / 3) * 32, hl = /MERCHANT_CATEGORIES/.test(t.name);
+    st += '<rect x="' + x + '" y="' + y + '" width="150" height="26" rx="5" fill="' + (hl ? '#c9f0e9' : '#fff') + '" stroke="' + (hl ? '#0f9d8a' : '#9ed8cf') + '" stroke-width="' + (hl ? 2 : 1) + '"/>' +
+          '<text x="' + (x + 6) + '" y="' + (y + 17) + '" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#0b5e53">▦ ' + esc(t.name.replace(/^(RAW|CORE|ETL)\./,'').slice(0, 17)) + ' · ' + t.rows + '</text>';
+  });
+  if (withData.length > 6) st += '<text x="660" y="410" text-anchor="end" font-size="10.5" fill="#5f6b7a">+' + (withData.length - 6) + ' more</text>';
+  $('#dyn-storage').innerHTML = st;
+  // s3 files
+  $('#dyn-s3').innerHTML = '<g font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#7a5200"><text x="724" y="212">📄 customers/*.csv</text><text x="724" y="227">📄 accounts/*.csv</text><text x="724" y="242">📄 transactions/*.json</text><text x="724" y="257"' + (/MERCHANT/.test(STEPS[cur].sql || '') ? ' font-weight="700" fill="#c25e00"' : '') + '>📄 reference/merchant_…csv</text></g>';
+  $('#dyn-consumer').innerHTML = '<g font-size="10.5" fill="#7a5200"><text x="724" y="360">REPORTER role · dashboards</text><text x="724" y="376">TRANSFORMER (dbt)</text><text x="724" y="392">partner accounts (shares)</text></g>';
+  // metadata counter
+  const nObj = Object.keys(flatten(S)).length;
+  $('#dyn-metadata').innerHTML = '<text x="478" y="105" text-anchor="middle" font-size="9.5" fill="#7c4dff">' + nObj + ' entries</text>';
+  if (h) movePacket(prevNode, h.n); else { $('#packet').setAttribute('opacity', 0); $('#trail').setAttribute('opacity', 0); }
+}
+
+/* ---------- narration ---------- */
+function renderNarr(){
+  const f = flow();
+  $('#hops').innerHTML = '<li class="' + (hop === -1 ? 'cur' : 'past') + '" data-h="-1"><span class="b">▶</span><span>Start (before Run)</span></li>' +
+    f.map((x,i) => '<li class="' + (i === hop ? 'cur' : i < hop ? 'past' : '') + '" data-h="' + i + '"><span class="b">' + (i < hop ? '✓' : i + 1) + '</span><span>' + x.t + '</span></li>').join('');
+  $('#hops').querySelectorAll('li').forEach(li => li.onclick = () => { const p = hop >= 0 ? flow()[hop].n : null; hop = +li.dataset.h; update(p); });
+  const d = $('#hopDetail');
+  if (hop === -1){
+    d.className = 'hopdetail start';
+    d.innerHTML = '<div class="where" style="color:var(--blue-d)">Ready</div><h3>' + (STEPS[cur].sql ? 'Press <span style="color:var(--blue)">Next ⟶</span> to "click Run" and follow this query through Snowflake' : 'Press <span style="color:var(--blue)">Next ⟶</span> to start') + '</h3><div class="d">' + f.length + ' hops. Each click moves the blue dot one hop. You can also click any hop in the list on the left.</div>';
+  } else {
+    const x = f[hop], [stroke, fill] = LAYER_COLORS[NODES[x.n].layer];
+    d.className = 'hopdetail'; d.style.borderColor = stroke; d.style.background = fill + '66';
+    d.innerHTML = '<div class="where" style="color:' + stroke + '">Hop ' + (hop + 1) + ' of ' + f.length + ' · ' + WHERE[x.n] + '</div><h3>' + x.t + '</h3><div class="d">' + x.d + '</div>' +
+      (x.res ? '<div class="result ' + x.res.k + '"><span class="rt">' + (x.res.k === 'ok' ? '✅ Snowflake replies' : x.res.k === 'err' ? '❌ Snowflake replies with an error' : '⚠️ Snowflake replies') + '</span>' + esc(x.res.text) + '</div>' : '');
+  }
+  if (hop === -1){ d.style.borderColor = ''; d.style.background = ''; }
+  // controls
+  const atEnd = hop >= f.length - 1, last = cur === STEPS.length - 1;
+  $('#prevBtn').disabled = cur === 0 && hop === -1;
+  $('#nextBtn').disabled = atEnd && last && scen === null;
+  $('#nextBtn').innerHTML = atEnd ? (scen !== null ? '↩ Back to main path' : last ? 'Finished 🎉' : 'Next step ⟶') : 'Next ⟶';
+  $('#nextWhat').innerHTML = atEnd ? (scen !== null ? 'Scenario finished.' : last ? '' : 'Next: <b>' + esc(STEPS[cur + 1].title) + '</b>') : 'Next hop: <b>' + f[hop + 1].t + '</b>';
+  $('#scenBanner').innerHTML = scen !== null ? '<div class="scen-banner">🧪 <span><b>What-if scenario:</b> ' + esc(STEPS[cur].whatif[scen].q) + '</span><button class="btn" id="exitScen">✕ Exit scenario</button></div>' : '';
+  if (scen !== null) $('#exitScen').onclick = () => { scen = null; hop = -1; update(); renderRight(); };
+}
+
+/* ---------- right panel ---------- */
+const ICON = {TABLE:'▦', VIEW:'👁', STAGE:'🔖', 'FILE FORMAT':'📐', STREAM:'📑', PROCEDURE:'⚙', TASK:'⏰'};
+function renderTree(){
+  const S = shownState(), A = flatten(before(cur)), B = flatten(S);
+  const cls = k => !(k in A) ? ' new' : A[k] !== B[k] ? ' chg' : '';
+  const isNow = committed();
+  const c = k => isNow ? cls(k) : '';
+  let h = '<h4>Your session</h4><div class="sess"><span>role</span><span>' + esc(S.session.role) + '</span><span>warehouse</span><span>' + esc(S.session.wh) + '</span><span>database</span><span>' + esc(S.session.db) + '</span><span>schema</span><span>' + esc(S.session.schema) + '</span></div>';
+  h += '<h4>Objects in your Snowflake account</h4><div class="tree">';
+  h += '<div class="grp">Warehouses (compute)</div>' + Object.entries(S.warehouses).map(([k,v]) => '<div class="n' + c('wh:'+k) + '">⚙️ ' + k + '<span class="bd">' + esc(v) + '</span></div>').join('');
+  if (Object.keys(S.integrations).length) h += '<div class="grp">Integrations</div>' + Object.entries(S.integrations).map(([k,v]) => '<div class="n' + c('int:'+k) + '">🔗 ' + k + '<span class="bd">' + esc(v.length > 22 ? v.slice(0,22) + '…' : v) + '</span></div>').join('');
+  if (Object.keys(S.roles).length) h += '<div class="grp">Custom roles</div>' + Object.entries(S.roles).map(([k,v]) => '<div class="n' + c('role:'+k) + '" title="' + esc(v) + '">🪪 ' + k + '</div>').join('');
+  if (S.futureGrants.length) h += '<div class="grp">Future grants (standing rules)</div>' + S.futureGrants.map(g => '<div class="n' + c('fg:'+g) + '" style="white-space:normal;font-size:11.5px">🔔 ' + esc(g) + '</div>').join('');
+  h += '<div class="grp">Databases</div>';
+  const dbs = Object.entries(S.dbs);
+  if (!dbs.length) h += '<div class="empty">none yet</div>';
+  dbs.forEach(([d,schemas]) => {
+    h += '<div class="n' + c('db:'+d) + '">🛢 ' + d + '</div><div class="kids">';
+    Object.entries(schemas).forEach(([sc,objs]) => {
+      h += '<div class="n' + c('sc:'+d+'.'+sc) + '">📁 ' + sc + '</div><div class="kids">';
+      const os = Object.entries(objs);
+      if (!os.length) h += '<div class="empty" style="padding-left:6px">empty</div>';
+      os.forEach(([o,v]) => {
+        const key = 'ob:'+d+'.'+sc+'.'+o, isMcc = o === 'MERCHANT_CATEGORIES';
+        h += '<div class="n' + c(key) + '"' + (v.note ? ' title="' + esc(v.note) + '"' : '') + (isMcc ? ' style="font-weight:700;color:#0b5e53"' : '') + '>' + (ICON[v.type] || '•') + ' ' + o +
+             (v.rows !== undefined ? '<span class="bd">' + v.rows + ' rows</span>' : '<span class="bd">' + v.type.toLowerCase() + '</span>') + '</div>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+  });
+  if (Object.keys(S.shares).length) h += '<div class="grp">Shares</div>' + Object.entries(S.shares).map(([k,v]) => '<div class="n' + c('share:'+k) + '">🤝 ' + k + '</div>').join('');
+  h += '</div>';
+  const changed = Object.keys(B).filter(k => !(k in A) || A[k] !== B[k]).length;
+  if (scen !== null) h = '<div class="note warn">🧪 You are in a <b>what-if</b> scenario. The tree shows the normal state; read the result in the hop box.</div>' + h;
+  else if (!isNow && changed) h = '<div class="note">⏳ This statement will change <b>' + changed + '</b> thing(s) here. Keep clicking <b>Next</b> and watch them light up when the change is committed.</div>' + h;
+  else if (isNow && changed) h = '<div class="note" style="background:#e4f6ec;border-color:#bfe6cf">✅ Changed by this statement: highlighted in <b style="color:var(--ok)">green (new)</b> or <b style="color:var(--warn)">amber (changed)</b>.</div>' + h;
+  return h;
+}
+function renderRight(){
+  const s = STEPS[cur];
+  const tabs = [['account','🗂 Account'],['data','📊 Data'],['whatif','🧪 What if?' ,(s.whatif||[]).length],['quiz','🎯 Quiz',(s.quiz||[]).length]];
+  $('#tabs').innerHTML = tabs.map(([id,l,n]) => '<div class="tab' + (tab === id ? ' on' : '') + '" data-t="' + id + '">' + l + (n ? '<span class="dot"></span>' : '') + '</div>').join('');
+  $('#tabs').querySelectorAll('.tab').forEach(t => t.onclick = () => { tab = t.dataset.t; renderRight(); });
+  let h = '';
+  if (tab === 'account') h = renderTree();
+  else if (tab === 'data') h = s.preview || '<div class="empty">This step has no data preview. Check the Account tab to see which objects changed.</div>';
+  else if (tab === 'whatif'){
+    if (!(s.whatif||[]).length) h = '<div class="empty">No what-if scenarios for this step. The ⭐ deep-dive steps have the most.</div>';
+    else h = '<h4>Try a "what if…?" — click one and watch it play in the diagram</h4>' + s.whatif.map((w,i) => '<div class="scen' + (scen === i ? ' on' : '') + '" data-i="' + i + '"><div class="q"><span class="tag ' + w.tag + '">' + (w.tag === 'ok' ? 'SAFE' : w.tag === 'err' ? 'ERROR' : 'CAREFUL') + '</span>' + esc(w.q) + '</div><div>' + esc(w.desc) + '</div></div>').join('');
+  } else {
+    if (!(s.quiz||[]).length) h = '<div class="empty">No quiz on this step. Keep going!</div>';
+    else h = s.quiz.map((q,qi) => '<div class="quiz" data-q="' + qi + '"><div class="q">' + (qi + 1) + '. ' + esc(q.q) + '</div>' + q.o.map((o,oi) => '<button class="opt" data-o="' + oi + '">' + esc(o) + '</button>').join('') + '<div class="why hidden"></div></div>').join('');
+  }
+  $('#pane').innerHTML = h;
+  $('#pane').querySelectorAll('.scen').forEach(e => e.onclick = () => { scen = +e.dataset.i; hop = -1; renderRight(); update(); stopPlay(); setTimeout(() => next(), 150); });
+  $('#pane').querySelectorAll('.quiz').forEach(qe => {
+    const q = s.quiz[+qe.dataset.q];
+    qe.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+      const oi = +b.dataset.o;
+      qe.querySelectorAll('.opt').forEach((x,k) => { x.classList.remove('right','wrong'); if (k === q.a) x.classList.add('right'); });
+      if (oi !== q.a) b.classList.add('wrong');
+      const w = qe.querySelector('.why'); w.classList.remove('hidden'); w.innerHTML = (oi === q.a ? '🎉 <b>Correct!</b> ' : '🤔 <b>Not quite.</b> ') + esc(q.why);
+    });
+  });
+}
+
+/* ---------- navigation ---------- */
+function update(prevNode){ renderDiagram(prevNode); renderNarr(); if (tab === 'account') renderRight(); if (cur === 1) renderStep(); }
+function go(i, atEnd){
+  stopPlay();
+  cur = Math.max(0, Math.min(STEPS.length - 1, i)); scen = null; selTerm = null;
+  hop = atEnd ? STEPS[cur].flow.length - 1 : -1;
+  if (tab !== 'account' && tab !== 'data') tab = 'account';
+  visited.add(cur); localStorage.setItem('sfbs_visited', JSON.stringify([...visited]));
+  renderSide(); renderStep(); renderRight(); update();
+  $('#main').scrollTop = 0;
+  const on = $('#side .st.on'); if (on) on.scrollIntoView({block:'nearest'});
+}
+function next(){
+  const f = flow();
+  if (hop < f.length - 1){ const p = hop >= 0 ? f[hop].n : null; hop++; update(p); if (hop === 0) document.querySelector('.diagcard').scrollIntoView({behavior:'smooth', block:'nearest'}); return true; }
+  if (scen !== null){ scen = null; hop = -1; update(); renderRight(); return false; }
+  if (cur < STEPS.length - 1){ go(cur + 1); return false; }
+  return false;
+}
+function prev(){
+  if (hop > -1){ const f = flow(); const p = f[hop].n; hop--; update(hop >= 0 ? p : null); return; }
+  if (scen !== null){ scen = null; update(); renderRight(); return; }
+  if (cur > 0) go(cur - 1, true);
+}
+function stopPlay(){ if (playing){ clearInterval(playing); playing = null; $('#playBtn').innerHTML = '▶ Auto-play'; } }
+function togglePlay(){
+  if (playing) return stopPlay();
+  $('#playBtn').innerHTML = '⏸ Pause';
+  if (!next()) return stopPlay();
+  playing = setInterval(() => { const f = flow(); if (hop >= f.length - 1) return stopPlay(); next(); }, 3200);
+}
+$('#nextBtn').onclick = () => { stopPlay(); next(); };
+$('#prevBtn').onclick = () => { stopPlay(); prev(); };
+$('#playBtn').onclick = togglePlay;
+$('#resetBtn').onclick = () => { visited.clear(); localStorage.removeItem('sfbs_visited'); go(0); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); stopPlay(); next(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); stopPlay(); prev(); }
+  else if (e.key === ' '){ e.preventDefault(); togglePlay(); }
+});
+
+/* start: open on the featured step if URL has #mcc */
+buildDiagram();
+const featuredIdx = STEPS.findIndex(s => s.featured);
+go(location.hash === '#mcc' ? featuredIdx : 0);
+</script>
+<script>
+(function(){
+  const root = document.documentElement;
+  if (localStorage.getItem('sf_theme') === 'dark') root.setAttribute('data-theme', 'dark');
+  const btn = document.getElementById('themeBtn');
+  if (btn) {
+    btn.addEventListener('click', function() {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      if (next === 'dark') root.setAttribute('data-theme', 'dark');
+      else root.removeAttribute('data-theme');
+      localStorage.setItem('sf_theme', next);
+    });
+  }
+})();
+</script>
+<script src="notes.js"></script>
+</body>
+</html>

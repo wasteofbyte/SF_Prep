@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Worksheet 03 · Under the Hood — Interactive Snowflake Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=IBM+Plex+Sans:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg0:#070d18; --bg1:#0c1626; --bg2:#111e33; --panel:#0f1b2e; --panel2:#14243d; --line:#1f3352; --line2:#2a4469;
+  --ink:#e6eef8; --muted:#8aa0bd; --dim:#5a6f8c;
+  --cyan:#29b5e8; --cyan2:#7fd8ff; --amber:#ffb547; --green:#3ddc97; --coral:#ff6b6b; --violet:#b49cff; --pink:#ff7ac6;
+  --head:'Space Grotesk','IBM Plex Sans',sans-serif; --body:'IBM Plex Sans','Source Sans 3',sans-serif; --mono:'JetBrains Mono','Fira Code',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--body);color:var(--ink);font-size:14px;overflow:hidden;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, #12365a55, transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, #0d3b4a55, transparent 60%),
+    linear-gradient(#ffffff05 1px, transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg,#ffffff05 1px, transparent 1px) 0 0/28px 28px,
+    linear-gradient(160deg,var(--bg0),var(--bg1) 60%,#08121f);
+}
+code,.mono{font-family:var(--mono)}
+button{font-family:var(--body);cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#24395a;border-radius:6px}
+
+/* ---------- top bar ---------- */
+#top{height:64px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0a1424ee,#0e1c31ee)}
+#top .brand{font-family:var(--head);font-weight:700;font-size:19px;letter-spacing:-.3px;white-space:nowrap}
+#top .brand span{color:var(--cyan)}
+#top .brand small{display:block;font-weight:300;font-size:11px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+#dots{flex:1;display:flex;gap:5px;align-items:center;overflow-x:auto;padding:4px 0}
+.dot{flex:0 0 auto;width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);background:var(--bg2);color:var(--muted);font:600 11px var(--mono);display:flex;align-items:center;justify-content:center;transition:.2s}
+.dot:hover{border-color:var(--cyan);color:var(--ink)}
+.dot.done{background:#123049;color:var(--cyan2);border-color:#1d4d72}
+.dot.on{background:var(--cyan);color:#04121f;border-color:var(--cyan);transform:scale(1.12);box-shadow:0 0 18px #29b5e880}
+.dot.star{border-color:var(--amber)}
+.dot.star.on{background:var(--amber);border-color:var(--amber);box-shadow:0 0 18px #ffb54780}
+
+/* ---------- layout ---------- */
+#main{position:absolute;top:64px;bottom:68px;left:0;right:0;display:grid;grid-template-columns:290px minmax(0,1fr) 300px}
+.col{overflow:auto;min-height:0}
+#ws{border-right:1px solid var(--line);background:#0a1322cc;padding:14px 10px}
+#side{border-left:1px solid var(--line);background:#0a1322cc;padding:14px}
+#center{padding:22px 28px 40px}
+.h-lab{font:700 10px var(--mono);letter-spacing:1.6px;text-transform:uppercase;color:var(--dim);margin:4px 6px 10px}
+
+/* worksheet list */
+.stm{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:9px;padding:8px 10px;margin-bottom:4px;color:var(--muted);font:12px/1.45 var(--mono);transition:.15s;position:relative}
+.stm:hover{background:#13223a;color:var(--ink)}
+.stm .n{color:var(--dim);margin-right:6px}
+.stm.on{background:linear-gradient(90deg,#123a5a,#0f2540);border-color:#1f5a85;color:#fff}
+.stm.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--cyan)}
+.stm.done{color:#9cc6e0}
+.stm.star{border-color:#5a4520}
+.stm.star.on{background:linear-gradient(90deg,#4a3510,#2a2010);border-color:var(--amber)}
+.stm.star.on::before{background:var(--amber)}
+.stm .tag{font:700 9px var(--body);letter-spacing:.8px;text-transform:uppercase;color:var(--amber);display:block;margin-top:3px}
+
+/* center */
+.kicker{font:700 11px var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--cyan)}
+.kicker.amber{color:var(--amber)}
+h1.title{font-family:var(--head);font-weight:700;font-size:34px;letter-spacing:-1px;margin:6px 0 4px;line-height:1.1}
+h1.title em{font-style:normal;font-weight:300;color:var(--muted)}
+.sub{color:var(--muted);font-size:15px;max-width:820px;line-height:1.55;margin:0 0 16px}
+.sqlbox{background:#071121;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;font:13.5px/1.7 var(--mono);white-space:pre;overflow-x:auto;position:relative;margin-bottom:18px;box-shadow:inset 0 0 40px #29b5e80d}
+.sqlbox::after{content:"SQL";position:absolute;top:8px;right:12px;font:700 9px var(--mono);letter-spacing:1.5px;color:var(--dim)}
+.kw{color:#6cc4ff;font-weight:600}.str{color:#ffc27a}.num{color:#7ee0b5}.cmt{color:#5d7391;font-style:italic}.fn{color:#d6a8ff}.typ{color:#4fe0d0}.var{color:#ff8fcf}
+
+/* tabs */
+#tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tab{background:var(--bg2);border:1px solid var(--line2);color:var(--muted);padding:8px 14px;border-radius:30px;font-weight:600;font-size:13px;transition:.15s;display:flex;align-items:center;gap:7px}
+.tab .b{font:800 10px var(--mono);width:20px;height:20px;border-radius:50%;background:#1a2c48;display:flex;align-items:center;justify-content:center}
+.tab:hover{color:var(--ink);border-color:var(--cyan)}
+.tab.seen{color:#bfe6ff}
+.tab.seen .b{background:#174469;color:var(--cyan2)}
+.tab.on{background:var(--cyan);color:#04121f;border-color:var(--cyan)}
+.tab.on .b{background:#04121f;color:var(--cyan)}
+.tab.lab{border-color:#6b5222}
+.tab.lab.on{background:var(--amber);border-color:var(--amber)}
+.tab.lab.on .b{color:var(--amber)}
+
+.pane{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.card h3{font-family:var(--head);font-weight:700;font-size:17px;margin:0 0 8px;letter-spacing:-.2px}
+.card p{margin:0 0 8px;line-height:1.6;color:#c9d7ea}
+.big{font-family:var(--head);font-size:22px;font-weight:300;line-height:1.45;color:#fff;margin:0 0 10px}
+.big b{font-weight:700;color:var(--cyan2)}
+.analogy{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(90deg,#2a1f0b,#1a1709 70%);border:1px solid #5a4520;border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.analogy .ic{font-size:30px;line-height:1}
+.analogy b{color:var(--amber)}
+.analogy p{margin:0;line-height:1.6;color:#efe3c8}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;font:600 11px var(--mono);border:1px solid var(--line2);background:#0c1a2d;color:var(--muted);margin:0 6px 6px 0}
+.pill.ok{color:var(--green);border-color:#1e5a44;background:#0b2219}
+.pill.no{color:var(--dim)}
+.pill.warn{color:var(--amber);border-color:#5a4520;background:#21190a}
+.pill.err{color:var(--coral);border-color:#5d2626;background:#220e0e}
+
+/* word by word */
+.wline{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#0a1526;overflow:hidden;transition:.2s}
+.wline.open{border-color:var(--cyan);box-shadow:0 0 0 3px #29b5e81f}
+.wline .code{display:flex;gap:10px;align-items:center;padding:10px 14px;cursor:pointer;font:13px var(--mono);white-space:pre;overflow-x:auto}
+.wline .code .ln{color:var(--dim);font-size:11px;min-width:18px}
+.wline .code .chev{margin-left:auto;color:var(--dim);transition:.2s;font-family:var(--body)}
+.wline.open .code .chev{transform:rotate(90deg);color:var(--cyan)}
+.wline .ex{display:none;padding:0 14px 12px 42px;color:#c9d7ea;line-height:1.6}
+.wline.open .ex{display:block;animation:rise .25s}
+.ex b{color:var(--cyan2)}
+.ex code{background:#13243d;padding:1px 6px;border-radius:5px;color:#ffd59a;font-size:12.5px}
+
+/* backend diagram */
+#diag{position:relative;height:300px;border:1px solid var(--line);border-radius:14px;background:
+  radial-gradient(500px 200px at 50% 0,#29b5e812,transparent),linear-gradient(180deg,#0a1628,#081221);margin-bottom:12px;overflow:hidden}
+#diag svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.grp{position:absolute;border:1px dashed #2a4a70;border-radius:14px}
+.grp .gl{position:absolute;top:-1px;left:14px;transform:translateY(-50%);background:#0a1628;padding:0 8px;font:700 10px var(--mono);letter-spacing:1.4px;color:var(--cyan);text-transform:uppercase}
+.node{position:absolute;border:1px solid var(--line2);border-radius:11px;background:#0e1d33;padding:8px 10px;transition:all .3s;cursor:help;z-index:2}
+.node .nt{font:700 12px var(--head);color:var(--ink);display:flex;gap:6px;align-items:center}
+.node .ns{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.node.visited{border-color:#1d5a86;background:#0f2742}
+.node.active{border-color:var(--cyan);background:#123a5e;box-shadow:0 0 0 4px #29b5e833,0 0 30px #29b5e866;transform:translateY(-2px) scale(1.04)}
+.node.unused{opacity:.38}
+.node .st{display:inline-block;margin-top:4px;font:700 9px var(--mono);padding:1px 6px;border-radius:8px;background:#1a2a44;color:var(--muted)}
+.node .st.run{background:#0d3a2a;color:var(--green)}
+.node .st.sus{background:#2a2a2a;color:#aaa}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--muted);margin:-4px 0 12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+#narr{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}
+.counter{font:800 34px var(--head);color:var(--cyan);line-height:1;min-width:70px}
+.counter small{display:block;font:600 10px var(--mono);color:var(--dim);letter-spacing:1px;margin-top:4px}
+.ntitle{font:700 17px var(--head);margin:0 0 6px}
+.ntext{color:#cfdcee;line-height:1.65}
+.ntext b{color:var(--cyan2)}
+.ntext code{background:#13243d;padding:1px 6px;border-radius:5px;color:#ffd59a;font-size:12.5px}
+.ctrls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{background:var(--bg2);border:1px solid var(--line2);color:var(--ink);padding:8px 14px;border-radius:9px;font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--cyan)}
+.btn.pri{background:var(--cyan);color:#04121f;border-color:var(--cyan)}
+.btn.amb{background:var(--amber);color:#1d1404;border-color:var(--amber)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.mini-steps{display:flex;gap:4px;margin-top:10px}
+.mini-steps span{height:5px;flex:1;border-radius:4px;background:#1a2c48;transition:.3s}
+.mini-steps span.on{background:var(--cyan)}
+
+/* viz inside narration */
+.viz{margin-top:12px;padding:12px;border-radius:10px;background:#071121;border:1px solid var(--line)}
+.split{display:flex;flex-wrap:wrap;gap:5px}
+.split .f{border:1px solid var(--line2);border-radius:7px;padding:4px 7px;font:11.5px var(--mono);background:#0e1d33;animation:pop .4s both}
+.split .f small{display:block;font-size:9px;color:var(--dim)}
+.split .f.pick{border-color:var(--cyan);background:#123a5e;color:#fff}
+.split .f.pick small{color:var(--cyan2)}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(6px)}to{opacity:1;transform:none}}
+.rawline{font:12px var(--mono);color:#ffc27a;white-space:pre-wrap;word-break:break-all;margin-bottom:8px}
+.catalog{font:12px/1.7 var(--mono);color:#cfe7ff}
+.catalog .k{color:var(--dim)}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flow .arrow{color:var(--cyan);font-size:18px}
+.chipbox{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:12px var(--mono);background:#0e1d33}
+
+/* tables */
+table.res{border-collapse:collapse;width:100%;font:12.5px var(--mono)}
+table.res th{text-align:left;padding:7px 10px;background:#13243d;color:var(--cyan2);font-weight:600;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.res td{padding:6px 10px;border-bottom:1px solid #182a45;color:#d9e5f5;white-space:nowrap}
+table.res tr{animation:rise .3s both}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.msg{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:10px;font:13px var(--mono)}
+.msg.ok{background:#0b2219;border:1px solid #1e5a44;color:var(--green)}
+.msg.err{background:#220e0e;border:1px solid #5d2626;color:#ffb0b0}
+.msg.warn{background:#21190a;border:1px solid #5a4520;color:#ffd79a}
+.ba{display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:stretch}
+.ba .arrowc{display:flex;align-items:center;justify-content:center;color:var(--cyan);font-size:24px}
+.ba .side{background:#0a1526;border:1px solid var(--line);border-radius:12px;padding:12px}
+.ba .side h4{margin:0 0 8px;font:700 10px var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.ba .side.after h4{color:var(--green)}
+
+/* quiz */
+.opt{display:block;width:100%;text-align:left;background:#0c1a2d;border:1px solid var(--line2);border-radius:10px;padding:11px 14px;margin-bottom:8px;color:var(--ink);font-size:14px;transition:.15s}
+.opt:hover{border-color:var(--cyan)}
+.opt.right{border-color:var(--green);background:#0b2219}
+.opt.wrong{border-color:var(--coral);background:#220e0e}
+.why{margin-top:8px;padding:12px 14px;border-radius:10px;background:#0f2540;border-left:3px solid var(--cyan);line-height:1.6;animation:rise .3s}
+
+/* sidebar */
+.sess{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:12px;background:#0c1a2d;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:16px}
+.sess .k{color:var(--dim);font:600 11px var(--mono)}
+.sess .v{font:600 12px var(--mono);color:var(--ink);text-align:right}
+.sess .v.chg{color:var(--amber);animation:flash 1.2s}
+@keyframes flash{0%{background:#ffb54755}100%{background:transparent}}
+.tree{font:12px/1.5 var(--mono);background:#0c1a2d;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tree .t{padding:2px 0;color:#c4d3e8;display:flex;align-items:center;gap:6px}
+.tree .t.l1{padding-left:14px}.tree .t.l2{padding-left:28px}.tree .t.l3{padding-left:42px}
+.tree .t .rc{margin-left:auto;color:var(--dim);font-size:10.5px}
+.tree .t.new{color:var(--green)}
+.tree .t.new::after{content:"NEW";font:800 8px var(--mono);background:var(--green);color:#04121f;padding:1px 4px;border-radius:4px;margin-left:4px}
+.tree .t.chg .rc{color:var(--amber);font-weight:800}
+.tree .t.ghost{color:#3b4e6b}
+.tree .grph{color:var(--dim);font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:6px 0 2px 28px}
+.sidenote{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:12px;padding:10px;border:1px dashed var(--line2);border-radius:10px}
+
+/* footer */
+#foot{position:absolute;left:0;right:0;bottom:0;height:68px;border-top:1px solid var(--line);background:#0a1424f2;display:flex;align-items:center;gap:14px;padding:0 20px}
+#foot .hint{flex:1;color:var(--muted);font-size:13px;text-align:center}
+#foot .hint b{color:var(--ink)}
+#foot .k{font:600 10px var(--mono);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--muted)}
+#nextBtn{padding:12px 26px;font-size:15px;border-radius:11px;box-shadow:0 6px 24px #29b5e855}
+
+/* intro layers */
+.layers{display:grid;gap:10px}
+.layer{display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:#0c1a2d;cursor:pointer;transition:.2s;animation:none}
+.layer:hover,.layer.on{border-color:var(--cyan);background:#10294a}
+.layer .ico{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#13243d}
+.layer h4{margin:0;font:700 16px var(--head)}
+.layer p{margin:3px 0 0;color:var(--muted);line-height:1.5;font-size:13px}
+.layer .more{display:none;margin-top:8px;color:#efe3c8;font-size:13px;line-height:1.55}
+.layer.on .more{display:block}
+
+/* lab */
+.scen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.scen button{background:#0c1a2d;border:1px solid var(--line2);border-radius:11px;padding:12px;color:var(--ink);text-align:left;font-size:12.5px;line-height:1.4;transition:.15s}
+.scen button b{display:block;font:700 13px var(--head);margin-bottom:3px}
+.scen button:hover{border-color:var(--amber)}
+.scen button.on{border-color:var(--amber);background:#2a1f0b}
+.tbl-anim{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.tobj{border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font:12px var(--mono);background:#0e1d33;min-width:200px;transition:.5s}
+.tobj.dead{opacity:.35;text-decoration:line-through;border-style:dashed;filter:grayscale(1)}
+.tobj.fresh{border-color:var(--green);box-shadow:0 0 20px #3ddc9744}
+.tobj.err{border-color:var(--coral)}
+.inrow{display:grid;grid-template-columns:1fr 1.6fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px}
+.inrow label{font:700 10px var(--mono);letter-spacing:1px;color:var(--dim);display:block;margin-bottom:4px}
+.inrow input{width:100%;background:#071121;border:1px solid var(--line2);border-radius:8px;padding:9px 10px;color:var(--ink);font:13px var(--mono);outline:none}
+.inrow input:focus{border-color:var(--cyan)}
+.meter{height:6px;border-radius:4px;background:#1a2c48;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);transition:.2s}
+.meter i.over{background:var(--coral)}
+.mlab{font:10px var(--mono);color:var(--dim);margin-top:3px}
+
+.matrix td,.matrix th{text-align:center}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.y{color:var(--green);font-weight:800}.nn{color:#3b4e6b}
+
+@media (max-width:1250px){#main{grid-template-columns:230px minmax(0,1fr)}#side{display:none}}
+@media (max-width:860px){#main{grid-template-columns:1fr}#ws{display:none}#center{padding:16px}.grid2,.scen{grid-template-columns:1fr}}
+
+:root{
+  --sf-bg:#F2F6FA;--sf-card:#FFFFFF;--sf-card2:#E9EFF5;--sf-ink:#0B1B2B;--sf-ink2:#46596B;--sf-ink3:#7F90A2;
+  --sf-line:rgba(11,27,43,.11);--sf-line2:rgba(11,27,43,.22);
+  --ice:#0A86C2;--ice-s:#DCEFF9;--teal:#0B8A6A;--teal-s:#DAF3EB;
+  --amber:#B86F00;--amber-s:#FFF0D4;--violet:#6D28D9;--violet-s:rgba(109,40,217,.10);
+  --red:#C93C3C;--red-s:#FCE4E4;--grid:rgba(10,134,194,.055);
+  --f-head:"Space Grotesk",sans-serif;--f-body:"IBM Plex Sans",sans-serif;--f-mono:"JetBrains Mono",monospace;
+}
+[data-theme="dark"]{
+  --sf-bg:#07111C;--sf-card:#0F1D2C;--sf-card2:#16293B;--sf-ink:#E5EDF5;--sf-ink2:#9DB0C3;--sf-ink3:#687D91;
+  --sf-line:rgba(229,237,245,.10);--sf-line2:rgba(229,237,245,.22);
+  --ice:#4CC3F0;--ice-s:rgba(76,195,240,.13);--teal:#3FD3A8;--teal-s:rgba(63,211,168,.13);
+  --amber:#FFB938;--amber-s:rgba(255,185,56,.13);--violet:#A78BFA;--violet-s:rgba(167,139,250,.13);
+  --red:#FF7070;--red-s:rgba(255,112,112,.14);--grid:rgba(76,195,240,.045);
+}
+header.topbar#sfTopBar{
+  position:sticky !important;top:0 !important;z-index:99999 !important;flex:0 0 auto;
+  display:flex;align-items:center;gap:10px;padding:8px 20px;
+  border-bottom:1px solid var(--sf-line);background:var(--sf-card);
+  color:var(--sf-ink);backdrop-filter:saturate(1.4) blur(12px);
+  font-family:var(--f-body);flex-wrap:wrap;
+}
+header.topbar#sfTopBar .sf-mod-pill{
+  font-family:var(--f-mono);font-size:11.5px;font-weight:700;
+  color:var(--ice);background:var(--ice-s);border:1px solid rgba(10,134,194,.25);
+  padding:4px 11px;border-radius:99px;white-space:nowrap;
+}
+header.topbar#sfTopBar .sf-sp{flex:1;min-width:8px}
+header.topbar#sfTopBar .theme{
+  border:1px solid var(--sf-line2);background:var(--sf-card2);color:var(--sf-ink);
+  border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:var(--f-body);white-space:nowrap;transition:all .15s;
+}
+header.topbar#sfTopBar .theme:hover{border-color:var(--ice);color:var(--ice)}
+@media(max-width:720px){
+  header.topbar#sfTopBar{padding:7px 12px;gap:6px}
+  header.topbar#sfTopBar .sf-mod-pill{display:none}
+}
+
+/* SF_Prep Light & Dark Theme Sync for WS03 Under the Hood */
+:root{
+  --bg0:var(--sf-bg); --bg1:var(--sf-card2); --bg2:var(--sf-card2); --panel:var(--sf-card); --panel2:var(--sf-card2);
+  --line:var(--sf-line); --line2:var(--sf-line2);
+  --ink:var(--sf-ink); --muted:var(--sf-ink2); --dim:var(--sf-ink3);
+  --cyan:var(--ice); --cyan2:var(--ice); --amber:#B86F00; --green:var(--teal); --coral:var(--red); --violet:var(--violet);
+  --head:var(--f-head); --body:var(--f-body); --mono:var(--f-mono);
+  --bg:var(--sf-bg); --card:var(--sf-card); --card2:var(--sf-card2); --ink2:var(--sf-ink2); --ink3:var(--sf-ink3);
+}
+[data-theme="dark"]{
+  --bg0:#070d18; --bg1:#0c1626; --bg2:#111e33; --panel:#0f1b2e; --panel2:#14243d; --line:#1f3352; --line2:#2a4469;
+  --ink:#e6eef8; --muted:#8aa0bd; --dim:#5a6f8c;
+  --cyan:#29b5e8; --cyan2:#7fd8ff; --amber:#ffb547; --green:#3ddc97; --coral:#ff6b6b; --violet:#b49cff;
+  --bg:#07111C; --card:#0F1D2C; --card2:#16293B; --ink2:#9DB0C3; --ink3:#687D91;
+}
+body{
+  display:flex;flex-direction:column;height:100vh;overflow:hidden !important;
+  background:var(--bg0) !important;color:var(--ink) !important;
+}
+#top{position:relative;flex:0 0 auto;height:56px !important;background:var(--sf-card) !important;border-bottom:1px solid var(--sf-line) !important}
+#main{position:relative !important;top:auto !important;bottom:auto !important;left:auto !important;right:auto !important;flex:1;min-height:0}
+#foot{position:relative !important;bottom:auto !important;left:auto !important;right:auto !important;flex:0 0 auto;background:var(--sf-card) !important;border-top:1px solid var(--sf-line) !important}
+#ws, #side{background:var(--sf-card) !important;border-color:var(--sf-line) !important}
+.card, .tobj, .pill{background:var(--sf-card) !important;border-color:var(--sf-line2) !important;color:var(--ink) !important}
+.card p, .big, .wline .ex{color:var(--ink) !important}
+.stm:hover{background:var(--ice-s) !important;color:var(--ice) !important}
+.stm.on{background:var(--ice-s) !important;border-color:var(--ice) !important;color:var(--ink) !important}
+.dot{background:var(--sf-card2) !important;color:var(--ink2) !important}
+.dot.on{background:var(--ice) !important;color:#fff !important}
+.wline{background:var(--sf-card2) !important}
+.sqlbox{background:#071121 !important;color:#e6eef8 !important}
+[data-theme="dark"] .card{background:linear-gradient(180deg,var(--panel2),var(--panel)) !important}
+[data-theme="dark"] .analogy{background:linear-gradient(90deg,#2a1f0b,#1a1709 70%) !important}
+:root:not([data-theme="dark"]) .analogy{background:var(--amber-s) !important;border-color:rgba(184,111,0,.35) !important}
+:root:not([data-theme="dark"]) .analogy p{color:var(--sf-ink) !important}
+:root:not([data-theme="dark"]) #diag{background:var(--sf-card2) !important}
+:root:not([data-theme="dark"]) .ex code{background:var(--ice-s) !important;color:var(--ice) !important}
+
+
+:root:not([data-theme="dark"]) .layer,
+:root:not([data-theme="dark"]) .sess,
+:root:not([data-theme="dark"]) .tree,
+:root:not([data-theme="dark"]) .scen button,
+:root:not([data-theme="dark"]) .opt,
+:root:not([data-theme="dark"]) .ba .side,
+:root:not([data-theme="dark"]) .node,
+:root:not([data-theme="dark"]) .split .f,
+:root:not([data-theme="dark"]) .chipbox,
+:root:not([data-theme="dark"]) .viz,
+:root:not([data-theme="dark"]) .inrow input{
+  background:var(--sf-card2) !important;color:var(--sf-ink) !important;border-color:var(--sf-line2) !important;
+}
+:root:not([data-theme="dark"]) .grp .gl{background:var(--sf-bg) !important;color:var(--sf-ink2) !important}
+:root:not([data-theme="dark"]) .why{background:var(--ice-s) !important;color:var(--sf-ink) !important}
+:root:not([data-theme="dark"]) .pill.ok,
+:root:not([data-theme="dark"]) .msg.ok,
+:root:not([data-theme="dark"]) .opt.right{background:var(--teal-s) !important;border-color:var(--teal) !important;color:var(--teal) !important}
+:root:not([data-theme="dark"]) .node.visited{background:var(--ice-s) !important;border-color:var(--ice) !important}
+:root:not([data-theme="dark"]) .tab .b{background:var(--sf-card) !important;color:var(--sf-ink2) !important}
+:root:not([data-theme="dark"]) .tab.on .b{background:#fff !important;color:var(--ice) !important}
+:root:not([data-theme="dark"]) .tab.seen{color:var(--ice) !important}
+:root:not([data-theme="dark"]) .tab.seen .b{background:var(--ice-s) !important;color:var(--ice) !important}
+:root:not([data-theme="dark"]) .node .st{background:var(--sf-card) !important;color:var(--sf-ink2) !important}
+.node{min-width:130px;padding:7px 9px !important}
+.node .ns{font-size:10px !important;word-break:break-word}
+:root:not([data-theme="dark"]) .nn{color:var(--sf-ink3) !important}
+:root:not([data-theme="dark"]) .layer:hover, :root:not([data-theme="dark"]) .layer.on{background:var(--ice-s) !important;border-color:var(--ice) !important}
+:root:not([data-theme="dark"]) .layer .ico{background:var(--sf-card) !important}
+:root:not([data-theme="dark"]) .layer .more{color:var(--sf-ink) !important}
+:root:not([data-theme="dark"]) .layer h4, :root:not([data-theme="dark"]) .layer p{color:var(--sf-ink) !important}
+:root:not([data-theme="dark"]) .tree, :root:not([data-theme="dark"]) .tree *{color:var(--sf-ink) !important}
+
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+<link rel="stylesheet" href="notes.css?v=2">
+</head>
+<body>
+<header class="topbar" id="sfTopBar">
+  <a class="sf-topbar-home-btn" href="index.html" title="Back to SF Knowledge Base" aria-label="Home">🏠</a>
+  <span class="sf-mod-pill">Interactive Walkthrough · Worksheet 03 Under the Hood</span>
+  <div class="sf-sp"></div>
+  <button class="top-notes-nav-btn" type="button" onclick="openTopicNotes('Walkthrough: WS03 Under the Hood')" title="Notes for Walkthrough: WS03 Under the Hood">📝 Notes</button>
+  <button class="theme" id="themeBtn" type="button">Dark / light</button>
+</header>
+<div id="top">
+  <div class="brand">Worksheet 03 · <span>Under the Hood</span><small>Stage → Explore files → RAW tables → Stream → COPY</small></div>
+  <div id="dots"></div>
+</div>
+<div id="main">
+  <div class="col" id="ws"></div>
+  <div class="col" id="center"></div>
+  <div class="col" id="side"></div>
+</div>
+<div id="foot">
+  <button class="btn" id="backBtn">◀ Back</button>
+  <div class="hint" id="hint"></div>
+  <button class="btn" id="skipBtn" title="Jump to the next SQL statement">Skip to next statement ⏭</button>
+  <button class="btn pri" id="nextBtn">Next ▶</button>
+</div>
+
+<script>
+/* =====================================================================
+   REAL DATA (taken from the Snowflake + dbt Simulator, worksheet 03)
+   ===================================================================== */
+const MCC = [
+  ['5411','Grocery','LOW'],['5812','Restaurants','LOW'],['5541','Fuel','LOW'],['5732','Electronics','MEDIUM'],['5999','Online Retail','MEDIUM'],
+  ['4111','Transit','LOW'],['4900','Utilities','LOW'],['4829','Money Transfer','HIGH'],['6051','Crypto Exchange','HIGH'],['7995','Gambling','HIGH'],
+  ['6011','ATM Cash','MEDIUM'],['6012','Payroll & Deposits','LOW']
+];
+const CSV_HEAD = 'CUSTOMER_ID,FIRST_NAME,LAST_NAME,EMAIL,PHONE,DATE_OF_BIRTH,CITY,STATE,SEGMENT,CREDIT_SCORE,KYC_STATUS,UPDATED_AT';
+const C1010 = 'C1010,Rowan,Brooks,rowan.brooks10@example.com,(555) 019-2399,1951-03-26,Austin,TX,PREMIER,692,VERIFIED,2024-01-01 06:00:00';
+const TXN318 = '{"txn_id":"TXN-0000318","account_id":"A20019","txn_ts":"2024-01-01T01:12:40","amount":5600,"currency":"USD","direction":"DEBIT","channel":"ONLINE","merchant":{"name":"SwiftSend Transfers","mcc":"4829","city":"Dubai","country":"AE"},"device":{"device_id":"DEV-63166","ip_address":"198.51.100.118"},"status":"POSTED","tags":[]}';
+
+/* ---------- tiny SQL highlighter ---------- */
+const KW = /\b(CREATE|OR|REPLACE|TABLE|STAGE|STREAM|USE|ROLE|WAREHOUSE|SCHEMA|SELECT|FROM|AS|LIMIT|LIST|ON|COPY|INTO|FILES|FILE_FORMAT|FORMAT_NAME|URL|STORAGE_INTEGRATION|COMMENT|NOT|NULL|DEFAULT|APPEND_ONLY|TRUE|LOCATION|IF|EXISTS|INSERT|VALUES)\b/g;
+const TY = /\b(VARCHAR|NUMBER|DATE|TIMESTAMP_NTZ|VARIANT|STRING)\b/g;
+function hl(s){
+  let out = s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const parts = out.split(/('(?:[^']|'')*')/g);
+  return parts.map((p,i)=>{
+    if(i%2===1) return '<span class="str">'+p+'</span>';
+    const c = p.split(/(--.*)/);
+    return c.map((q,j)=>{
+      if(j%2===1) return '<span class="cmt">'+q+'</span>';
+      return q.replace(TY,'<span class="typ">$1</span>')
+              .replace(KW,'<span class="kw">$1</span>')
+              .replace(/\b(INFER_SCHEMA|CURRENT_TIMESTAMP)\b/g,'<span class="fn">$1</span>')
+              .replace(/(\$\d+|METADATA\$\w+|@[\w.\/]+)/g,'<span class="var">$1</span>')
+              .replace(/(?<![\w$])(\d+)\b/g,'<span class="num">$1</span>');
+    }).join('');
+  }).join('');
+}
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ---------- viz helpers ---------- */
+function splitViz(line, picks, labelFn){
+  const f = line.split(',');
+  return '<div class="rawline">'+esc(line)+'</div><div class="split">'+f.map((v,i)=>{
+    const p = picks.includes(i+1);
+    return '<div class="f'+(p?' pick':'')+'" style="animation-delay:'+(i*60)+'ms"><small>'+(labelFn?labelFn(i):'$'+(i+1))+'</small>'+esc(v)+'</div>';
+  }).join('')+'</div>';
+}
+function tbl(cols, rows, note){
+  return '<div class="tablewrap"><table class="res"><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+
+    rows.map((r,i)=>'<tr style="animation-delay:'+(i*45)+'ms">'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>'+
+    (note?'<p style="color:var(--muted);font-size:12.5px;margin:8px 2px 0">'+note+'</p>':'');
+}
+const ok = t => '<div class="msg ok">✔ '+t+'</div>';
+const er = t => '<div class="msg err">✖ '+t+'</div>';
+const wn = t => '<div class="msg warn">⚠ '+t+'</div>';
+
+/* =====================================================================
+   STEPS
+   ===================================================================== */
+const S = [];
+
+/* 1 */ S.push({
+  short:'USE ROLE SYSADMIN', sql:'USE ROLE SYSADMIN;',
+  title:'Put on the right “badge”', kick:'Session setup · 1 of 3',
+  big:'You are telling Snowflake: <b>“From now on, act as the SYSADMIN role.”</b> Every statement after this is permission-checked against SYSADMIN.',
+  analogy:['🪪','In an office you might carry several ID badges. <b>USE ROLE</b> = clipping the “System Admin” badge on your shirt. Doors (objects) open or stay locked depending on which badge you are wearing.'],
+  words:[
+    ['USE ROLE','A <b>session command</b>. It changes the settings of <i>your</i> connection only, so other users are not affected.'],
+    ['SYSADMIN','A built-in role meant for <b>creating databases, schemas, tables, stages and warehouses</b>. In Worksheet 02 the custom roles TRANSFORMER and REPORTER were granted <i>to</i> SYSADMIN, so SYSADMIN inherits their privileges too.'],
+    [';','Ends the statement. A worksheet can hold many statements, and the semicolon tells Snowflake where one stops.']
+  ],
+  flags:{wh:0,s3:0,changes:'Session'},
+  journey:[
+    {at:'you',h:'You press Run',t:'The worksheet sends the text <code>USE ROLE SYSADMIN;</code> over HTTPS to your Snowflake account. Only text travels, no data.'},
+    {at:'parse',h:'Parser reads the sentence',t:'Cloud Services checks the grammar: <code>USE</code> + <code>ROLE</code> + a name. It is valid, and it is recognised as a <b>session command</b>, so nothing has to be planned or computed.'},
+    {at:'sec',h:'Security check (RBAC)',t:'Has <b>your user</b> been granted SYSADMIN? Yes, so the switch is allowed.<br>If not, you would see: <code>Requested role \'SYSADMIN\' is not assigned to the executing user</code>.'},
+    {at:'meta',h:'Session updated',t:'Your session’s <b>current role = SYSADMIN</b>. Look at the right-hand panel: the Role value changes.'},
+    {at:'you',h:'Answer comes back',t:'<code>Statement executed successfully.</code> The warehouse was never touched, so this costs <b>0 compute credits</b>.'}
+  ],
+  result:()=>ok('Statement executed successfully.')+'<p style="margin-top:10px;color:var(--muted)">Nothing was created and no data was read. Only your session changed.</p>',
+  quiz:{q:'After USE ROLE SYSADMIN, who else is affected?',o:['Every user in the account','Only my current session','All future sessions of my user'],a:1,why:'USE ROLE changes <b>only your current session</b>. Open a new worksheet and it starts again with its own role.'}
+});
+
+/* 2 */ S.push({
+  short:'USE WAREHOUSE ETL_WH', sql:'USE WAREHOUSE ETL_WH;',
+  title:'Choose which “engine” will do the work', kick:'Session setup · 2 of 3',
+  big:'You are saying: <b>“When something needs computing power, use the ETL_WH warehouse.”</b> It does <b>not</b> start the warehouse.',
+  analogy:['🍳','Think of a restaurant. A <b>warehouse is the kitchen</b>, where the cooking (reading files, scanning tables) happens. USE WAREHOUSE is like saying “send my orders to kitchen #ETL”. The stove is only lit (and billed) when an order actually needs cooking.'],
+  words:[
+    ['USE WAREHOUSE','Session command that picks the <b>virtual warehouse</b>, a cluster of compute (CPU + memory + local SSD) that runs queries.'],
+    ['ETL_WH','The warehouse created in Worksheet 01. SYSADMIN was granted <code>USAGE</code> on it, which is why this works.']
+  ],
+  flags:{wh:0,s3:0,changes:'Session'},
+  journey:[
+    {at:'you',h:'Send',t:'Text <code>USE WAREHOUSE ETL_WH;</code> goes to Cloud Services.'},
+    {at:'parse',h:'Parse',t:'Valid session command.'},
+    {at:'sec',h:'Permission',t:'Does the current role <b>SYSADMIN</b> have <code>USAGE</code> on ETL_WH? Yes.'},
+    {at:'meta',h:'Session updated',t:'Session warehouse = <b>ETL_WH</b>.'},
+    {at:'wh',h:'Warehouse still asleep 😴',t:'ETL_WH stays <b>SUSPENDED</b>. It will <b>auto-resume</b> only when a statement needs compute (that is first needed in step 6). <b>Suspended = no credits.</b>'},
+    {at:'you',h:'Done',t:'<code>Statement executed successfully.</code>'}
+  ],
+  result:()=>ok('Statement executed successfully.')+'<p style="margin-top:10px;color:var(--muted)">The warehouse is <b>selected</b> but still <b>suspended</b>.</p>',
+  quiz:{q:'Does USE WAREHOUSE start billing immediately?',o:['Yes, it starts the warehouse','No, the warehouse resumes only when a query needs compute'],a:1,why:'Selecting is not starting. A suspended warehouse wakes up automatically (AUTO_RESUME) when a statement needs it, and billing starts then.'}
+});
+
+/* 3 */ S.push({
+  short:'USE SCHEMA BANKING_DB.RAW', sql:'USE SCHEMA BANKING_DB.RAW;',
+  title:'Choose your default “folder”', kick:'Session setup · 3 of 3',
+  big:'You are saying: <b>“Unless I say otherwise, I am working inside BANKING_DB, schema RAW.”</b>',
+  analogy:['📁','Like <code>cd</code> into a folder on your laptop. Database = the drive, schema = the folder, table = the file. After this, short names are looked up in this folder.'],
+  words:[
+    ['USE SCHEMA','Sets <b>both</b> the current database and the current schema in one go.'],
+    ['BANKING_DB','Database (top-level container) created in Worksheet 01.'],
+    ['.RAW','Schema inside it, the <b>landing zone</b> where data arrives exactly as it is in the files.']
+  ],
+  extra:'<div class="card"><h3>🔎 Name resolution: how short names get expanded</h3><div class="flow"><span class="chipbox">RAW.MERCHANT_CATEGORIES</span><span class="arrow">➜</span><span class="chipbox" style="border-color:var(--cyan)">BANKING_DB.RAW.MERCHANT_CATEGORIES</span></div><p style="margin-top:10px">Snowflake fills in the missing parts from your session. Two parts (<code>RAW.X</code>) gets the current database added. One part (<code>X</code>) gets the current database and schema added.</p></div>',
+  flags:{wh:0,s3:0,changes:'Session'},
+  journey:[
+    {at:'you',h:'Send',t:'<code>USE SCHEMA BANKING_DB.RAW;</code>'},
+    {at:'parse',h:'Parse',t:'A two-part name: database <b>BANKING_DB</b> and schema <b>RAW</b>.'},
+    {at:'sec',h:'Permission',t:'SYSADMIN needs <code>USAGE</code> on the database and on the schema. It owns both, so yes.'},
+    {at:'meta',h:'Lookup + session update',t:'The catalog confirms BANKING_DB.RAW exists. Session database = <b>BANKING_DB</b>, schema = <b>RAW</b>.'},
+    {at:'you',h:'Done',t:'<code>Statement executed successfully.</code> Context is now complete: <b>Role + Warehouse + Database + Schema</b>.'}
+  ],
+  result:()=>ok('Statement executed successfully.'),
+  quiz:{q:'After USE SCHEMA BANKING_DB.RAW, what does CREATE TABLE RAW.T (...) create?',o:['RAW.T in a new database called RAW','BANKING_DB.RAW.T','An error, because the name is incomplete'],a:1,why:'<code>RAW.T</code> is a two-part name, so Snowflake adds the current database: <b>BANKING_DB.RAW.T</b>.'}
+});
+
+/* 4 */ S.push({
+  short:'CREATE OR REPLACE STAGE', sql:`CREATE OR REPLACE STAGE RAW.BANK_S3_STAGE
+  URL = 's3://demo-bank-landing-zone/'
+  STORAGE_INTEGRATION = S3_BANK_INT
+  FILE_FORMAT = RAW.FF_CSV
+  COMMENT = 'External stage over the bank landing bucket';`,
+  title:'Save the “address” of your files', kick:'External stage',
+  big:'You are creating a <b>named shortcut</b> to an S3 folder. It stores <b>where</b> the files are, <b>how</b> to get in, and <b>how</b> to read them. <b>No file is copied.</b>',
+  analogy:['📇','A stage is a <b>contact card for a supplier</b>: their address (URL), the security pass you use to enter (storage integration) and the language their documents are written in (file format). Writing the card does not bring any goods into your store.'],
+  words:[
+    ['CREATE OR REPLACE STAGE RAW.BANK_S3_STAGE','Make a stage object called BANK_S3_STAGE in schema RAW. <b>OR REPLACE</b>: if one already exists, overwrite it.'],
+    ["URL = 's3://demo-bank-landing-zone/'",'Which bucket/folder in AWS S3. This makes it an <b>external</b> stage. An internal stage would live inside Snowflake.'],
+    ['STORAGE_INTEGRATION = S3_BANK_INT','The <b>trust pass</b> from Worksheet 02. Snowflake uses it to assume an AWS IAM role, so <b>no AWS keys are stored here</b>.'],
+    ['FILE_FORMAT = RAW.FF_CSV','The default reading rules (comma-separated, skip 1 header line, strip quotes). You can override them per query.'],
+    ["COMMENT = '...'",'A note for humans. It appears in SHOW STAGES.']
+  ],
+  flags:{wh:0,s3:0,changes:'Catalog'},
+  journey:[
+    {at:'you',h:'Send',t:'The CREATE STAGE text goes to Cloud Services.'},
+    {at:'parse',h:'Parse',t:'Valid DDL (Data Definition Language, i.e. statements that create or change objects). The name <code>RAW.BANK_S3_STAGE</code> resolves to <b>BANKING_DB.RAW.BANK_S3_STAGE</b>.'},
+    {at:'sec',h:'Permission',t:'SYSADMIN needs <code>CREATE STAGE</code> on schema RAW and <code>USAGE</code> on integration S3_BANK_INT (granted in Worksheet 02). Both are OK.'},
+    {at:'int',h:'Allowed location?',t:'The integration has <code>STORAGE_ALLOWED_LOCATIONS = (\'s3://demo-bank-landing-zone/\', ...)</code>. The URL is inside the allowed list, so it passes. <b>S3 itself is not contacted yet.</b>'},
+    {at:'meta',h:'Write to the catalog',t:'Saves the stage definition: URL + integration + file format + comment + owner SYSADMIN.',viz:'<div class="catalog"><span class="k">object  </span> BANKING_DB.RAW.BANK_S3_STAGE<br><span class="k">type    </span> EXTERNAL STAGE<br><span class="k">url     </span> s3://demo-bank-landing-zone/<br><span class="k">integr. </span> S3_BANK_INT<br><span class="k">format  </span> RAW.FF_CSV<br><span class="k">owner   </span> SYSADMIN</div>'},
+    {at:'you',h:'Done',t:'<code>Stage area BANK_S3_STAGE successfully created.</code> Warehouse not used, S3 not touched.'}
+  ],
+  result:()=>'<div class="ba"><div class="side"><h4>Before</h4><p class="mono" style="font-size:12px">s3://demo-bank-landing-zone/<br><span style="color:var(--muted)">just a URL, and Snowflake has no pointer to it</span></p></div><div class="arrowc">➜</div><div class="side after"><h4>After</h4><p class="mono" style="font-size:12px">@RAW.BANK_S3_STAGE<br><span style="color:var(--muted)">a named pointer. Files are still only in S3.</span></p></div></div><div style="margin-top:12px">'+ok('Stage area BANK_S3_STAGE successfully created.')+'</div>',
+  quiz:{q:'After CREATE STAGE, how many files have been copied into Snowflake?',o:['All 11 files','Only the CSV files','Zero'],a:2,why:'A stage is only a <b>pointer</b>. Files move only when you SELECT from them (temporary read) or COPY INTO a table (permanent load).'}
+});
+
+/* 5 */ S.push({
+  short:'LIST @RAW.BANK_S3_STAGE', sql:'LIST @RAW.BANK_S3_STAGE;',
+  title:'Peek inside the bucket', kick:'First real trip to S3',
+  big:'You are asking: <b>“Which files are sitting at that address?”</b> This is the <b>first time Snowflake actually talks to AWS</b>.',
+  analogy:['🔦','You use the contact card to phone the supplier and ask: “What do you have on your shelves?” They read out a list of names and sizes. Nothing is shipped yet.'],
+  words:[
+    ['LIST','Shows the files in a stage: name, size, md5 (a fingerprint of the file content), last_modified.'],
+    ['@','<b>@ means “stage”</b>. Whenever you see @, you are talking about files, not tables.'],
+    ['RAW.BANK_S3_STAGE','The stage created in the previous step. You could add a path, e.g. <code>@RAW.BANK_S3_STAGE/customers/</code>.']
+  ],
+  flags:{wh:0,s3:1,changes:'Nothing'},
+  journey:[
+    {at:'you',h:'Send',t:'<code>LIST @RAW.BANK_S3_STAGE;</code>'},
+    {at:'parse',h:'Parse',t:'<code>@</code> means a stage reference.'},
+    {at:'sec',h:'Permission',t:'SYSADMIN owns the stage, so OK.'},
+    {at:'meta',h:'Look up the stage',t:'The catalog returns URL <code>s3://demo-bank-landing-zone/</code> + integration <b>S3_BANK_INT</b>.'},
+    {at:'int',h:'Borrow the AWS role',t:'Snowflake’s AWS user asks AWS to <b>assume the role</b> <code>snowflake-s3-reader</code>, presenting the <b>external ID</b> from the trust policy (Worksheet 02). AWS hands back <b>temporary credentials</b>.'},
+    {at:'s3',h:'S3 lists the objects',t:'Using those temporary credentials, Snowflake asks S3 for every object under the prefix. S3 replies with names + sizes + md5 + timestamps.'},
+    {at:'you',h:'Results shown',t:'11 files. <b>No warehouse was needed.</b> Listing is handled by Cloud Services.'}
+  ],
+  result:()=>tbl(['name','size'],[
+    ['s3://demo-bank-landing-zone/customers/customers_2024_01_01.csv','5071'],
+    ['s3://demo-bank-landing-zone/customers/customers_2024_01_02.csv','1849'],
+    ['s3://demo-bank-landing-zone/accounts/accounts_2024_01_01.csv','4549'],
+    ['s3://demo-bank-landing-zone/transactions/txn_2024_01_01.json','130034'],
+    ['s3://demo-bank-landing-zone/reference/branches.parquet','692'],
+    ['s3://demo-bank-landing-zone/reference/merchant_categories.csv','…'],
+    ['…','11 files in total']],'If the trust policy in AWS were wrong, this is where you would see <code>Error assuming AWS_ROLE</code>.'),
+  quiz:{q:'Why does LIST work without a running warehouse?',o:['It is a metadata/API call handled by Cloud Services','Snowflake caches all S3 files','LIST secretly starts the warehouse'],a:0,why:'Listing just asks S3 for names. No file content is read or processed, so no compute is needed.'}
+});
+
+/* 6 */ S.push({
+  short:'SELECT $1… FROM @stage/customers/', sql:`SELECT $1 AS customer_id, $2 AS first_name, $9 AS segment, $10 AS credit_score,
+       METADATA$FILENAME AS file_name, METADATA$FILE_ROW_NUMBER AS row_num
+FROM @RAW.BANK_S3_STAGE/customers/ (FILE_FORMAT => 'RAW.FF_CSV')
+LIMIT 20;`,
+  title:'Query files without loading them', kick:'Schema-on-read (CSV)',
+  big:'You are reading CSV files <b>directly in S3</b> and choosing columns <b>by position</b>. No table exists yet. This is called <b>schema-on-read</b>.',
+  analogy:['👓','Reading a document at the supplier’s counter without buying it. You point at “the 1st word, 2nd word, 9th word” because the document has no labelled boxes yet.'],
+  words:[
+    ['SELECT $1 AS customer_id','<code>$1</code> = <b>1st field</b> of each line. <code>AS</code> gives it a friendly name.'],
+    ['$2 AS first_name, $9 AS segment, $10 AS credit_score','2nd, 9th and 10th fields. You must count the commas yourself.'],
+    ['METADATA$FILENAME','A built-in <b>pseudo-column</b>: which file this row came from.'],
+    ['METADATA$FILE_ROW_NUMBER','Which line number inside that file.'],
+    ['FROM @RAW.BANK_S3_STAGE/customers/','Read every file under the <code>customers/</code> folder of the stage.'],
+    ["(FILE_FORMAT => 'RAW.FF_CSV')",'How to split the text: by comma, skip the header line, remove quotes.'],
+    ['LIMIT 20','Stop after 20 rows. Good for exploring, because you don’t read everything.']
+  ],
+  flags:{wh:1,s3:1,changes:'Nothing'},
+  journey:[
+    {at:'you',h:'Send',t:'The SELECT text goes to Cloud Services.'},
+    {at:'parse',h:'Parse',t:'Recognises <code>$n</code> positional columns and <code>METADATA$</code> pseudo-columns on a <b>stage</b> source.'},
+    {at:'sec',h:'Permission',t:'USAGE on stage + file format, OK.'},
+    {at:'opt',h:'Optimizer plans',t:'Plan: list files under <code>customers/</code> → read → split lines → pick fields 1, 2, 9, 10 → stop at 20 rows.'},
+    {at:'wh',h:'⚡ Warehouse wakes up!',t:'This is the <b>first statement that needs compute</b>, so ETL_WH <b>auto-resumes</b>. Billing starts now (minimum 60 seconds each time it resumes).',wake:1},
+    {at:'int',h:'Temporary AWS credentials',t:'Same trust handshake as LIST.'},
+    {at:'s3',h:'Download file bytes',t:'The warehouse pulls the bytes of <code>customers_2024_01_01.csv</code> (and the others) from S3.'},
+    {at:'wh',h:'Split each line with FF_CSV',t:'Header line skipped. Every other line is cut at the commas into $1…$12. Only the highlighted ones are kept:',viz:splitViz(C1010,[1,2,9,10])},
+    {at:'you',h:'Rows returned',t:'Results appear. <b>Nothing was saved in Snowflake.</b> The files still live only in S3, and every value is still <b>untyped text</b>.'}
+  ],
+  result:()=>tbl(['CUSTOMER_ID','FIRST_NAME','SEGMENT','CREDIT_SCORE','FILE_NAME','ROW_NUM'],[
+    ['C1001','Alex','SMALL_BUSINESS','713','customers/customers_2024_01_01.csv','1'],
+    ['…','…','…','…','…','…'],
+    ['C1010','Rowan','PREMIER','692','customers/customers_2024_01_01.csv','10']],'Columns are picked by position. METADATA$ columns tell you where each row came from.'),
+  quiz:{q:'What is $9 for the line C1010,Rowan,Brooks,…?',o:['Brooks','PREMIER','692'],a:1,why:'Count the fields: 1 C1010, 2 Rowan, 3 Brooks, 4 email, 5 phone, 6 DOB, 7 Austin, 8 TX, <b>9 PREMIER</b>.'}
+});
+
+/* 7 */ S.push({
+  short:'SELECT $1:txn_id… (JSON)', sql:`SELECT $1:txn_id::STRING            AS txn_id,
+       $1:amount::NUMBER(12,2)      AS amount,
+       $1:merchant.name::STRING     AS merchant,
+       $1:merchant.country::STRING  AS country
+FROM @RAW.BANK_S3_STAGE/transactions/txn_2024_01_01.json (FILE_FORMAT => 'RAW.FF_JSON')
+LIMIT 20;`,
+  title:'Walk inside JSON files', kick:'Schema-on-read (JSON)',
+  big:'Each JSON object becomes <b>one row</b> with a single column <code>$1</code> (a VARIANT). You <b>walk</b> into it with <code>:</code> and <b>convert</b> with <code>::</code>.',
+  analogy:['🗺️','JSON is like a set of nested boxes. <code>:</code> means “open the box called…”, <code>.</code> means “then open the box inside it”, and <code>::</code> means “take what you found and label it as a STRING or NUMBER”.'],
+  words:[
+    ['$1','With JSON there is only one “column”: the whole object, stored as a <b>VARIANT</b> (Snowflake’s “anything” type).'],
+    ['$1:txn_id','Colon = look up key <code>txn_id</code> at the top level.'],
+    ['::STRING / ::NUMBER(12,2)','Double colon = <b>cast</b>. Turns the JSON value into a proper SQL type. NUMBER(12,2) means 12 digits in total, 2 after the decimal point.'],
+    ['$1:merchant.name','Go into <code>merchant</code>, then into <code>name</code>. The dot goes one level deeper.'],
+    ["FILE_FORMAT => 'RAW.FF_JSON'","FF_JSON has <code>STRIP_OUTER_ARRAY = TRUE</code>: the file is one big <code>[ ... ]</code> list, and each element becomes its own row (318 rows)."]
+  ],
+  flags:{wh:1,s3:1,changes:'Nothing'},
+  journey:[
+    {at:'you',h:'Send',t:'Query text sent.'},
+    {at:'parse',h:'Parse',t:'Recognises VARIANT path expressions (<code>:</code>, <code>.</code>) and casts (<code>::</code>).'},
+    {at:'opt',h:'Plan',t:'Read 1 file, parse JSON, extract 4 paths, stop at 20.'},
+    {at:'wh',h:'Warehouse (already running)',t:'ETL_WH is still awake from the previous query, so there is no resume delay.'},
+    {at:'s3',h:'Fetch file',t:'<code>txn_2024_01_01.json</code> (≈130 KB) is downloaded through the integration.'},
+    {at:'wh',h:'Parse JSON and walk the paths',t:'The outer array is stripped, giving 318 objects, so 318 rows. For each one:',viz:'<div class="rawline" style="color:#9fb6d3">'+esc(TXN318.slice(0,175))+'…</div><div class="flow"><span class="chipbox">$1:txn_id → <b style="color:var(--amber)">"TXN-0000318"</b></span><span class="chipbox">$1:amount → <b style="color:var(--amber)">5600</b> ::NUMBER → 5600.00</span><span class="chipbox">$1:merchant.name → <b style="color:var(--amber)">SwiftSend Transfers</b></span><span class="chipbox">$1:merchant.country → <b style="color:var(--amber)">AE</b></span></div>'},
+    {at:'you',h:'Rows returned',t:'Typed columns from JSON, still <b>without creating any table</b>.'}
+  ],
+  result:()=>tbl(['TXN_ID','AMOUNT','MERCHANT','COUNTRY'],[['TXN-0000318','5600.00','SwiftSend Transfers','AE'],['…','…','…','…']]),
+  quiz:{q:'What does $1:merchant.city return for TXN-0000318?',o:['Dubai','AE','NULL'],a:0,why:'merchant → city = <b>"Dubai"</b>. (country is AE.) A path that doesn’t exist would return NULL instead of an error.'}
+});
+
+/* 8 */ S.push({
+  short:'INFER_SCHEMA(...)', sql:`SELECT * FROM TABLE(INFER_SCHEMA(
+  LOCATION => '@RAW.BANK_S3_STAGE/customers/',
+  FILE_FORMAT => 'RAW.FF_CSV',
+  FILES => 'customers_2024_01_01.csv'));`,
+  title:'Let Snowflake guess the column types', kick:'Schema detection',
+  big:'Snowflake <b>reads a sample of the file</b> and suggests a data type for each column. Use it to help design your CREATE TABLE.',
+  analogy:['🕵️','A detective looks at the values: “713, 692, 800… all whole numbers, so this is a NUMBER”. “1951-03-26… this is a DATE”.'],
+  words:[
+    ['TABLE( ... )','Wraps a <b>table function</b> so its output can be used like a table in FROM.'],
+    ['INFER_SCHEMA','Built-in function that scans staged files and returns column name, type, nullable, an expression for each column, etc.'],
+    ["LOCATION => '@RAW.BANK_S3_STAGE/customers/'",'Where to look.'],
+    ["FILE_FORMAT => 'RAW.FF_CSV'",'How to split the text.'],
+    ["FILES => 'customers_2024_01_01.csv'",'Only look at this one file, which is faster.']
+  ],
+  flags:{wh:1,s3:1,changes:'Nothing'},
+  journey:[
+    {at:'you',h:'Send',t:'Query sent.'},
+    {at:'parse',h:'Parse',t:'Table function with named arguments (<code>=></code>).'},
+    {at:'wh',h:'Warehouse reads the sample',t:'Downloads the file from S3 and looks at each column’s values.'},
+    {at:'s3',h:'Fetch file',t:'customers_2024_01_01.csv'},
+    {at:'wh',h:'Guess the types',t:'It looks at the values:',viz:'<div class="flow"><span class="chipbox">C1010 → <b style="color:var(--cyan2)">TEXT</b></span><span class="chipbox">1951-03-26 → <b style="color:var(--cyan2)">DATE</b></span><span class="chipbox">692 → <b style="color:var(--cyan2)">NUMBER(3,0)</b></span><span class="chipbox">2024-01-01 06:00:00 → <b style="color:var(--cyan2)">TIMESTAMP_NTZ</b></span></div>'},
+    {at:'you',h:'Suggestions returned',t:'One row per detected column. <b>Nothing is created.</b> It is only a suggestion.'}
+  ],
+  result:()=>tbl(['COLUMN_NAME','TYPE','NULLABLE','ORDER_ID'],[['c1','TEXT','TRUE','0'],['…','…','…','…'],['c6','DATE','TRUE','5'],['…','…','…','…'],['c10','NUMBER(3, 0)','TRUE','9'],['…','…','…','…'],['c12','TIMESTAMP_NTZ','TRUE','11']],'Illustrative output. Because FF_CSV uses SKIP_HEADER (not PARSE_HEADER = TRUE), column names come back as generic c1, c2, … The <b>types</b> are the useful part.'),
+  quiz:{q:'Does INFER_SCHEMA create a table?',o:['Yes','No, it only returns suggestions'],a:1,why:'It only describes the file. You can feed its output into <code>CREATE TABLE … USING TEMPLATE</code>, but on its own it creates nothing.'}
+});
+
+/* 9 */ S.push({
+  short:'CREATE TABLE RAW.CUSTOMERS / ACCOUNTS', sql:`CREATE OR REPLACE TABLE RAW.CUSTOMERS (
+  CUSTOMER_ID   VARCHAR(10) NOT NULL,
+  FIRST_NAME    VARCHAR(50),
+  ...
+  DATE_OF_BIRTH DATE,
+  CREDIT_SCORE  NUMBER(3,0),
+  UPDATED_AT    TIMESTAMP_NTZ
+);
+CREATE OR REPLACE TABLE RAW.ACCOUNTS (
+  ACCOUNT_ID      VARCHAR(10) NOT NULL,
+  ...
+  OPENING_BALANCE NUMBER(14,2),
+  UPDATED_AT      TIMESTAMP_NTZ
+);`,
+  title:'Build typed, empty “landing” tables', kick:'RAW tables (CSV)',
+  big:'You are building <b>empty containers with labelled, typed columns</b> that match the CSV files 1:1. Data arrives later with COPY.',
+  analogy:['🧰','Buying a tool box with labelled compartments: “dates only”, “3-digit numbers only”. The box arrives <b>empty</b>. Later, if someone tries to put “N/A” in the numbers-only slot, it is refused.'],
+  words:[
+    ['CUSTOMER_ID VARCHAR(10) NOT NULL','Text up to 10 characters. <b>NOT NULL</b> means every row must have a value. This is the only constraint Snowflake actually enforces.'],
+    ['DATE_OF_BIRTH DATE','Converts text like <code>1951-03-26</code> into a real date you can do maths on.'],
+    ['CREDIT_SCORE NUMBER(3,0)','Whole number with up to 3 digits (0–999). This is why <code>N/A</code> fails in Worksheet 04.'],
+    ['OPENING_BALANCE NUMBER(14,2)','Money: up to 14 digits, 2 of them after the decimal point.'],
+    ['UPDATED_AT TIMESTAMP_NTZ','Date + time with <b>No Time Zone</b> (stored exactly as written).']
+  ],
+  flags:{wh:0,s3:0,changes:'Catalog'},
+  journey:[
+    {at:'you',h:'Send two statements',t:'Each statement is processed separately, one after the other.'},
+    {at:'parse',h:'Parse',t:'Checks the column list syntax and that each type is valid.'},
+    {at:'sec',h:'Permission',t:'CREATE TABLE on schema RAW, OK.'},
+    {at:'meta',h:'Catalog writes',t:'Two table definitions saved: names, columns, types, owner. <b>0 rows, 0 bytes.</b>'},
+    {at:'sfs',h:'Storage: nothing yet',t:'No micro-partitions (Snowflake’s compressed storage files) exist yet. The tables are empty shells.'},
+    {at:'you',h:'Done',t:'<code>Table CUSTOMERS successfully created.</code> and <code>Table ACCOUNTS successfully created.</code>'}
+  ],
+  result:()=>tbl(['RAW.CUSTOMERS column','type','rows'],[['DATE_OF_BIRTH','DATE','0'],['CREDIT_SCORE','NUMBER(3,0)','0'],['UPDATED_AT','TIMESTAMP_NTZ','0']],'Before: in the CSV everything was text. After: each column has a strict type.'),
+  quiz:{q:'Which constraint does Snowflake actually enforce?',o:['PRIMARY KEY','UNIQUE','NOT NULL'],a:2,why:'Snowflake accepts PRIMARY KEY / UNIQUE / FOREIGN KEY as documentation only. <b>NOT NULL</b> is the one that is really enforced.'}
+});
+
+/* 10 */ S.push({
+  short:'CREATE TABLE RAW.TRANSACTIONS_JSON', sql:`CREATE OR REPLACE TABLE RAW.TRANSACTIONS_JSON (
+  RAW_DATA        VARIANT,
+  FILE_NAME       VARCHAR,
+  FILE_ROW_NUMBER NUMBER,
+  LOADED_AT       TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+);`,
+  title:'One “anything” column for JSON', kick:'RAW table (semi-structured)',
+  big:'Instead of splitting JSON into many columns, keep the <b>whole object in one VARIANT column</b> and add load metadata next to it.',
+  analogy:['📦','Rather than unpacking every parcel at the door, you store each parcel <b>sealed</b> on a shelf, with a sticker: “came from file X, line Y, arrived at time Z”. You open it later when needed.'],
+  words:[
+    ['RAW_DATA VARIANT','Holds the full JSON object, including nested merchant, device, tags. If the source adds a new field tomorrow, <b>nothing breaks</b>.'],
+    ['FILE_NAME VARCHAR','Which file it came from (filled from METADATA$FILENAME during load).'],
+    ['FILE_ROW_NUMBER NUMBER','Which position in the file.'],
+    ['LOADED_AT … DEFAULT CURRENT_TIMESTAMP()','If no value is given, Snowflake stamps the current time automatically.']
+  ],
+  flags:{wh:0,s3:0,changes:'Catalog'},
+  journey:[
+    {at:'you',h:'Send',t:'CREATE TABLE text.'},
+    {at:'parse',h:'Parse',t:'Valid. Note the <code>DEFAULT</code> expression.'},
+    {at:'sec',h:'Permission',t:'OK.'},
+    {at:'meta',h:'Catalog write',t:'Definition saved (4 columns, default on LOADED_AT). 0 rows.'},
+    {at:'you',h:'Done',t:'<code>Table TRANSACTIONS_JSON successfully created.</code>'}
+  ],
+  result:()=>ok('Table TRANSACTIONS_JSON successfully created.')+'<p style="margin-top:10px;color:var(--muted)">This is the ELT (Extract, Load, Transform) pattern: <b>load first, parse later</b> (in the CORE layer / dbt).</p>',
+  quiz:{q:'Why store JSON in a VARIANT column instead of many typed columns at the RAW layer?',o:['It is faster to query','New or changed fields in the source don’t break the load','VARIANT uses no storage'],a:1,why:'RAW should accept whatever arrives. Parsing into typed columns happens in the next layer, where you control the schema.'}
+});
+
+/* 11 ★ */ S.push({
+  star:1, short:'CREATE TABLE RAW.MERCHANT_CATEGORIES', sql:`CREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (
+  MCC        VARCHAR(4),
+  CATEGORY   VARCHAR(40),
+  RISK_LEVEL VARCHAR(10)
+);`,
+  title:'Your statement, fully explained', kick:'★ Deep dive · the statement you asked about',
+  big:'You are telling Snowflake: <b>“Build an empty table called MERCHANT_CATEGORIES in RAW with three text columns. If a table with that name already exists, throw it away and start fresh.”</b>',
+  analogy:['🗂️','Imagine an empty <b>3-column register book</b>: <i>Code (max 4 letters)</i> · <i>Category name (max 40)</i> · <i>Risk (max 10)</i>. <b>OR REPLACE</b> means: “if there is already a book with this name on the shelf, bin it and put this new blank one there.”'],
+  words:[
+    ['CREATE','Make a new object. This is <b>DDL</b> (Data Definition Language): it changes the <i>structure</i>, not the data.'],
+    ['OR REPLACE','⚠ If <code>MERCHANT_CATEGORIES</code> already exists, it is <b>dropped and recreated</b> in one atomic step, and <b>its rows are gone</b> (recoverable with Time Travel for the retention period). Without these words, the statement would fail if the table exists. Try it in the 🧪 Lab tab.'],
+    ['TABLE','The kind of object: a permanent table (as opposed to TRANSIENT or TEMPORARY).'],
+    ['RAW.MERCHANT_CATEGORIES','Schema <b>RAW</b>, table <b>MERCHANT_CATEGORIES</b>. Because of <code>USE SCHEMA BANKING_DB.RAW</code> it becomes <b>BANKING_DB.RAW.MERCHANT_CATEGORIES</b>.'],
+    ['(','Start of the column list.'],
+    ['MCC        VARCHAR(4),','<b>Merchant Category Code</b>, a 4-character code like <code>5411</code> (Grocery). It is <b>VARCHAR, not NUMBER</b>, because it is a <i>label</i> (you never add codes together), and text keeps leading zeros (a real MCC like <code>0742</code> would become 742 as a number). <code>(4)</code> = maximum 4 characters.'],
+    ['CATEGORY   VARCHAR(40),','Human-readable name, e.g. <code>Money Transfer</code>, up to 40 characters. The longest value in the file, “Payroll & Deposits”, is 18.'],
+    ['RISK_LEVEL VARCHAR(10)','<code>LOW</code> / <code>MEDIUM</code> / <code>HIGH</code>. Used later by the fraud procedure: HIGH-risk MCC = +30 fraud points.'],
+    [');','End of the column list and of the statement.']
+  ],
+  extra:'<div class="card"><h3>💡 Three facts freshers usually miss</h3><p>1. <b>No warehouse is used.</b> Creating a table only writes a definition into the metadata catalog (Cloud Services).</p><p>2. <b>VARCHAR(4) vs VARCHAR(400) costs the same storage</b> in Snowflake. The number is a <i>rule</i> (maximum length), not reserved space.</p><p>3. <b>No NOT NULL</b> on any column, so empty values are allowed. There is no primary key either, so duplicates are possible.</p></div>',
+  flags:{wh:0,s3:0,changes:'Catalog'},
+  lab:1,
+  journey:[
+    {at:'you',h:'1 · You press Run',t:'Only the <b>text</b> of the statement travels to Snowflake’s Cloud Services layer. Your session context goes with it: role <b>SYSADMIN</b>, database <b>BANKING_DB</b>, schema <b>RAW</b>.'},
+    {at:'parse',h:'2 · Parser checks grammar',t:'It splits the text into tokens and checks they are in a valid order:',viz:'<div class="split">'+['CREATE','OR REPLACE','TABLE','RAW.MERCHANT_CATEGORIES','(','MCC VARCHAR(4)','CATEGORY VARCHAR(40)','RISK_LEVEL VARCHAR(10)',')'].map((t,i)=>'<div class="f pick" style="animation-delay:'+i*80+'ms"><small>token '+(i+1)+'</small>'+t+'</div>').join('')+'</div><p style="margin:10px 0 0;color:var(--muted);font-size:12.5px">A missing comma here would stop everything with <code>SQL compilation error: syntax error … unexpected …</code></p>'},
+    {at:'parse',h:'3 · Resolve the name',t:'Two-part name, so the session’s current database is added:',viz:'<div class="flow"><span class="chipbox">RAW.MERCHANT_CATEGORIES</span><span class="arrow">➜</span><span class="chipbox" style="border-color:var(--cyan)">BANKING_DB.RAW.MERCHANT_CATEGORIES</span></div>'},
+    {at:'sec',h:'4 · Security check (RBAC)',t:'Does the current role <b>SYSADMIN</b> have <code>CREATE TABLE</code> on schema <b>BANKING_DB.RAW</b>? SYSADMIN <b>owns</b> the schema, so yes. (With role REPORTER you would get <code>Insufficient privileges to operate on schema \'RAW\'</code>.)'},
+    {at:'meta',h:'5 · Does it already exist?',t:'The catalog is searched for BANKING_DB.RAW.MERCHANT_CATEGORIES.<br>• <b>First run:</b> not found, so create it.<br>• <b>Re-run:</b> found, and because of <code>OR REPLACE</code> the old version is dropped (kept in Time Travel) and the new one takes its place.'},
+    {at:'meta',h:'6 · Write the definition',t:'A new entry is written into the metadata catalog:',viz:'<div class="catalog"><span class="k">table    </span> BANKING_DB.RAW.MERCHANT_CATEGORIES<br><span class="k">kind     </span> PERMANENT<br><span class="k">columns  </span> MCC VARCHAR(4) · CATEGORY VARCHAR(40) · RISK_LEVEL VARCHAR(10)<br><span class="k">owner    </span> SYSADMIN<br><span class="k">rows     </span> 0 &nbsp; <span class="k">bytes</span> 0 &nbsp; <span class="k">micro-partitions</span> 0</div>'},
+    {at:'wh',h:'7 · Warehouse? Not needed',t:'There is nothing to compute or scan, so ETL_WH is <b>not used</b> for this statement. DDL runs entirely in Cloud Services.',skip:1},
+    {at:'sfs',h:'8 · Storage? Still empty',t:'No data is written. The table is an <b>empty shell</b>. Storage is used only when COPY INTO puts rows in (step 13).'},
+    {at:'you',h:'9 · Answer comes back',t:'<code>Table MERCHANT_CATEGORIES successfully created.</code> The table appears in the object explorer on the right with <b>0 rows</b>.'}
+  ],
+  result:()=>'<div class="ba"><div class="side"><h4>Before</h4><div class="tree" style="border:0;padding:0;background:none"><div class="t">📁 RAW</div><div class="t l1">▦ CUSTOMERS</div><div class="t l1">▦ ACCOUNTS</div><div class="t l1">▦ TRANSACTIONS_JSON</div><div class="t l1 ghost">▦ MERCHANT_CATEGORIES (does not exist)</div></div></div><div class="arrowc">➜</div><div class="side after"><h4>After</h4><div class="tree" style="border:0;padding:0;background:none"><div class="t">📁 RAW</div><div class="t l1">▦ CUSTOMERS</div><div class="t l1">▦ ACCOUNTS</div><div class="t l1">▦ TRANSACTIONS_JSON</div><div class="t l1 new">▦ MERCHANT_CATEGORIES <span class="rc">0 rows</span></div></div></div></div><div style="margin:14px 0 10px">'+ok('Table MERCHANT_CATEGORIES successfully created.')+'</div>'+
+    '<h3 style="font:700 14px var(--head);margin:16px 0 8px">If you ran <code>SELECT * FROM RAW.MERCHANT_CATEGORIES;</code> now:</h3>'+tbl(['MCC','CATEGORY','RISK_LEVEL'],[['<span style="color:var(--dim)">(no rows)</span>','','']],'Columns exist, rows don’t. The data comes in step 13 (COPY INTO).'),
+  quiz:{q:'MERCHANT_CATEGORIES already has 12 rows. You run this exact statement again. What happens?',o:['Nothing, because the table already exists','The table is recreated empty, so the 12 rows are gone','Snowflake raises an error'],a:1,why:'<b>OR REPLACE</b> = drop + create. The new table is empty. (Recoverable via Time Travel within the retention period.) Use <code>CREATE TABLE IF NOT EXISTS</code> if you want to keep existing data.'}
+});
+
+/* 12 */ S.push({
+  short:'CREATE STREAM …_STREAM', sql:`CREATE OR REPLACE STREAM RAW.TRANSACTIONS_JSON_STREAM
+  ON TABLE RAW.TRANSACTIONS_JSON
+  APPEND_ONLY = TRUE;`,
+  title:'Place a bookmark to catch new rows', kick:'CDC (Change Data Capture) with streams',
+  big:'A stream <b>remembers a point in time</b> on a table. Querying it shows only rows <b>added after</b> that bookmark. It stores <b>no data</b> itself.',
+  analogy:['🔖','A bookmark in a diary. Tomorrow you open at the bookmark and read only the new entries. When you “consume” them (use them in an INSERT/MERGE that commits), the bookmark moves forward.'],
+  words:[
+    ['CREATE OR REPLACE STREAM RAW.TRANSACTIONS_JSON_STREAM','New stream object in RAW.'],
+    ['ON TABLE RAW.TRANSACTIONS_JSON','The table to watch.'],
+    ['APPEND_ONLY = TRUE','Track <b>inserts only</b> (ignore updates and deletes). This fits RAW landing tables, which only ever receive new rows.']
+  ],
+  flags:{wh:0,s3:0,changes:'Catalog'},
+  journey:[
+    {at:'you',h:'Send',t:'CREATE STREAM text.'},
+    {at:'parse',h:'Parse',t:'Valid.'},
+    {at:'sec',h:'Permission',t:'CREATE STREAM on schema + SELECT on the table, OK.'},
+    {at:'meta',h:'Save the bookmark (offset)',t:'Stores the stream definition + an <b>offset = the table’s current version</b>. Change tracking is switched on for TRANSACTIONS_JSON (hidden columns record row changes).'},
+    {at:'you',h:'Done',t:'<code>Stream TRANSACTIONS_JSON_STREAM successfully created.</code>'}
+  ],
+  result:()=>tbl(['object','rows'],[['RAW.TRANSACTIONS_JSON','0'],['RAW.TRANSACTIONS_JSON_STREAM','0 (offset = now)']],'Later: after Worksheet 05 loads day 1, the stream shows 318 rows. After Worksheet 06 consumes them, it is back to 0.'),
+  quiz:{q:'How much data does a stream store?',o:['A full copy of the table','Only the new rows','None, just an offset (bookmark)'],a:2,why:'The stream reads the changes from the table’s own versioned storage. It keeps only the bookmark.'}
+});
+
+/* 13 */ S.push({
+  short:'COPY INTO RAW.MERCHANT_CATEGORIES', sql:`COPY INTO RAW.MERCHANT_CATEGORIES
+  FROM @RAW.BANK_S3_STAGE/reference/
+  FILES = ('merchant_categories.csv')
+  FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV');`,
+  title:'Fill the empty table with real rows', kick:'Loading data · the payoff',
+  big:'Now the <b>empty table from step 11 gets its data</b>. Snowflake reads the CSV from S3, converts each line into a typed row and stores it permanently.',
+  analogy:['🚚','The truck finally arrives. Each line of the delivery note is checked against the labelled compartments of your register book (types, lengths) and written in. The supplier also notes “delivered”, so the same file isn’t delivered twice.'],
+  words:[
+    ['COPY INTO RAW.MERCHANT_CATEGORIES','Target table (it must already exist, which is why step 11 came first).'],
+    ['FROM @RAW.BANK_S3_STAGE/reference/','Source folder in the stage.'],
+    ["FILES = ('merchant_categories.csv')",'Load exactly this file (you could use PATTERN for many files).'],
+    ["FILE_FORMAT = (FORMAT_NAME = 'RAW.FF_CSV')",'Skip the header, split by comma. Field 1 goes to MCC, field 2 to CATEGORY, field 3 to RISK_LEVEL <b>by position</b>.']
+  ],
+  flags:{wh:1,s3:1,changes:'Table data'},
+  journey:[
+    {at:'you',h:'Send',t:'COPY statement sent.'},
+    {at:'parse',h:'Parse',t:'Target table + stage source + file list + format.'},
+    {at:'sec',h:'Permission',t:'INSERT on MERCHANT_CATEGORIES, USAGE on stage and file format, OK.'},
+    {at:'meta',h:'Load history check',t:'Has <code>merchant_categories.csv</code> already been loaded into this table in the last <b>64 days</b>? No, so go ahead. (A re-run would say “0 files processed”, which prevents duplicates.)'},
+    {at:'wh',h:'Warehouse does the work',t:'ETL_WH (running; it resumes automatically if it had auto-suspended) gets the job.',wake:1},
+    {at:'s3',h:'Read the file',t:'Bytes pulled from S3 using the integration’s temporary credentials.'},
+    {at:'wh',h:'Parse + convert + validate',t:'Header skipped, then each line is split and checked against the column types:',viz:'<div class="rawline" style="color:var(--dim)">MCC,CATEGORY,RISK_LEVEL   ← skipped (SKIP_HEADER = 1)</div>'+MCC.slice(0,4).map((r,i)=>'<div class="flow" style="margin-bottom:5px;animation:pop .4s both;animation-delay:'+(i*250)+'ms"><span class="chipbox" style="color:#ffc27a">'+r.join(',')+'</span><span class="arrow">➜</span><span class="chipbox">MCC=<b>'+r[0]+'</b> ✓≤4</span><span class="chipbox">CATEGORY=<b>'+r[1]+'</b> ✓≤40</span><span class="chipbox">RISK=<b>'+r[2]+'</b> ✓≤10</span></div>').join('')+'<div style="color:var(--muted);font-size:12px">… 8 more lines</div>'},
+    {at:'sfs',h:'Write micro-partitions',t:'The 12 rows are compressed into <b>columnar micro-partitions</b> (immutable files) in Snowflake-managed storage. <b>Now the data lives in Snowflake.</b>'},
+    {at:'meta',h:'Register + remember',t:'Catalog updated: the table now has 12 rows, plus min/max stats per column. Load history records “merchant_categories.csv LOADED”.'},
+    {at:'you',h:'COPY result returned',t:'One row per file processed.'}
+  ],
+  result:()=>tbl(['file','status','rows_parsed','rows_loaded','errors_seen'],[['s3://demo-bank-landing-zone/reference/merchant_categories.csv','LOADED','12','12','0']])+'<div class="ba" style="margin-top:14px"><div class="side"><h4>Before</h4><p class="mono" style="font-size:12px">MERCHANT_CATEGORIES: <b>0 rows</b></p></div><div class="arrowc">➜</div><div class="side after"><h4>After</h4><p class="mono" style="font-size:12px">MERCHANT_CATEGORIES: <b style="color:var(--green)">12 rows</b></p></div></div>',
+  quiz:{q:'You run the same COPY again 5 minutes later. What happens?',o:['12 more rows (24 total)','0 files processed, so still 12 rows','Error: file already loaded'],a:1,why:'Load metadata (kept 64 days) remembers the file. COPY skips it, which makes it <b>idempotent</b> (safe to re-run). <code>FORCE = TRUE</code> would reload it and create duplicates.'}
+});
+
+/* 14 */ S.push({
+  short:'SELECT * FROM RAW.MERCHANT_CATEGORIES', sql:'SELECT * FROM RAW.MERCHANT_CATEGORIES;',
+  title:'See your data in its new home', kick:'Verify the load',
+  big:'Read the table back. This time the data comes from <b>Snowflake storage</b>, not from S3.',
+  analogy:['📖','Opening your now-filled register book. No need to phone the supplier any more.'],
+  words:[['SELECT *','All columns.'],['FROM RAW.MERCHANT_CATEGORIES','The table you created (step 11) and filled (step 13).']],
+  flags:{wh:1,s3:0,changes:'Nothing'},
+  journey:[
+    {at:'you',h:'Send',t:'Query sent.'},
+    {at:'parse',h:'Parse',t:'<code>*</code> is expanded to MCC, CATEGORY, RISK_LEVEL using the catalog definition from step 11.'},
+    {at:'opt',h:'Plan using metadata',t:'The catalog says: 1 micro-partition, 12 rows. Plan = scan that one partition.'},
+    {at:'wh',h:'Warehouse scans',t:'ETL_WH reads the micro-partition (and caches it on local SSD for next time).'},
+    {at:'sfs',h:'Read from Snowflake storage',t:'Notice: <b>S3 is not involved.</b> The data now belongs to the table.'},
+    {at:'you',h:'12 rows',t:'Run it again within 24 hours with no changes and the <b>result cache</b> answers instantly, without even using the warehouse.'}
+  ],
+  result:()=>tbl(['MCC','CATEGORY','RISK_LEVEL'],MCC.map(r=>[r[0],r[1],r[2]==='HIGH'?'<b style="color:var(--coral)">HIGH</b>':r[2]==='MEDIUM'?'<b style="color:var(--amber)">MEDIUM</b>':'<b style="color:var(--green)">LOW</b>']),'All 12 rows from merchant_categories.csv. Later, the fraud procedure does <code>LEFT JOIN RAW.MERCHANT_CATEGORIES m ON m.MCC = f.MCC</code> and adds 30 points when <code>RISK_LEVEL = \'HIGH\'</code>.'),
+  quiz:{q:'Where did these 12 rows come from at query time?',o:['Directly from the S3 file','From Snowflake storage (micro-partitions)','From the stage'],a:1,why:'COPY made a permanent copy. Even if the S3 file were deleted now, this query would still return 12 rows.'}
+});
+
+/* =====================================================================
+   Object explorer state model
+   ===================================================================== */
+// step index in S (0-based): 0 USE ROLE, 1 USE WH, 2 USE SCHEMA, 3 STAGE, 4 LIST, 5 SEL CSV, 6 SEL JSON, 7 INFER, 8 CUST/ACC, 9 TXN, 10 MCC, 11 STREAM, 12 COPY, 13 SELECT
+const OBJ = [
+  {g:'Tables',n:'CUSTOMERS',at:8,rows:()=>'0 rows'},
+  {g:'Tables',n:'ACCOUNTS',at:8,rows:()=>'0 rows'},
+  {g:'Tables',n:'TRANSACTIONS_JSON',at:9,rows:()=>'0 rows'},
+  {g:'Tables',n:'MERCHANT_CATEGORIES',at:10,rows:(i)=> i>=12 ? '12 rows' : '0 rows',chgAt:12},
+  {g:'Stages',n:'BANK_S3_STAGE',at:3},
+  {g:'Streams',n:'TRANSACTIONS_JSON_STREAM',at:11,rows:()=>'0 rows'},
+  {g:'File formats',n:'FF_CSV',at:-1},{g:'File formats',n:'FF_JSON',at:-1},{g:'File formats',n:'FF_PARQUET',at:-1}
+];
+
+/* =====================================================================
+   App state
+   ===================================================================== */
+// screen: -1 intro, 0..S.length-1 statements, S.length summary
+const st = { scr:-1, tab:0, micro:0, seen:{}, quiz:{}, labScen:null, labRows:[], introLayer:null };
+const TAB_DEF = s => {
+  const t = [{k:'mean',n:'Meaning'},{k:'words',n:'Word by word'},{k:'run',n:'Watch it run'},{k:'res',n:'Result'}];
+  if(s.lab) t.push({k:'lab',n:'What-if Lab',lab:1});
+  t.push({k:'quiz',n:'Check yourself'});
+  return t;
+};
+const $ = id => document.getElementById(id);
+
+/* ---------- worksheet list + dots ---------- */
+function renderChrome(){
+  let d = '<button class="dot'+(st.scr===-1?' on':' done')+'" data-s="-1" title="Big picture">★</button>';
+  S.forEach((s,i)=>{ d += '<button class="dot'+(s.star?' star':'')+(st.scr===i?' on':(st.scr>i?' done':''))+'" data-s="'+i+'" title="'+esc(s.short)+'">'+(i+1)+'</button>'; });
+  d += '<button class="dot'+(st.scr===S.length?' on':'')+'" data-s="'+S.length+'" title="Recap">✓</button>';
+  $('dots').innerHTML = d;
+  $('dots').querySelectorAll('.dot').forEach(b=>b.onclick=()=>go(+b.dataset.s));
+  const on = $('dots').querySelector('.dot.on'); if(on) on.scrollIntoView({inline:'center',block:'nearest'});
+
+  let w = '<div class="h-lab">Your worksheet · 03</div>';
+  w += '<button class="stm'+(st.scr===-1?' on':' done')+'" data-s="-1"><span class="n">00</span>The big picture (start here)</button>';
+  S.forEach((s,i)=>{ w += '<button class="stm'+(s.star?' star':'')+(st.scr===i?' on':(st.scr>i?' done':''))+'" data-s="'+i+'"><span class="n">'+String(i+1).padStart(2,'0')+'</span>'+esc(s.short)+(s.star?'<span class="tag">★ your question</span>':'')+'</button>'; });
+  w += '<button class="stm'+(st.scr===S.length?' on':'')+'" data-s="'+S.length+'"><span class="n">✓</span>Recap: what touched what</button>';
+  $('ws').innerHTML = w;
+  $('ws').querySelectorAll('.stm').forEach(b=>b.onclick=()=>go(+b.dataset.s));
+}
+
+/* ---------- sidebar ---------- */
+let prevSess = null;
+function sessAt(){
+  const i = st.scr, s = S[i];
+  const doneIdx = (i>=S.length)? S.length : (i<0 ? -1 : (st.tab>=3 || (st.tab===2 && s && st.micro>=s.journey.length-1)) ? i : i-1);
+  return {
+    role: doneIdx>=0 ? 'SYSADMIN' : '(login default)',
+    wh: doneIdx>=1 ? 'ETL_WH' : '(none)',
+    db: doneIdx>=2 ? 'BANKING_DB' : '(none)',
+    sch: doneIdx>=2 ? 'RAW' : '(none)',
+    whState: whStateNow(),
+    doneIdx
+  };
+}
+function whStateNow(){
+  const i = st.scr;
+  if(i>=S.length) return 'RUNNING';
+  if(i<5) return 'SUSPENDED';
+  if(i===5){ if(st.tab<2) return 'SUSPENDED'; if(st.tab===2){ const w = S[5].journey.findIndex(j=>j.wake); return st.micro>=w?'RUNNING':'SUSPENDED'; } }
+  return 'RUNNING';
+}
+function renderSide(){
+  const se = sessAt();
+  const c = k => prevSess && prevSess[k]!==se[k] ? ' chg' : '';
+  let h = '<div class="h-lab">Your session right now</div><div class="sess">'+
+    '<span class="k">ROLE</span><span class="v'+c('role')+'">'+se.role+'</span>'+
+    '<span class="k">WAREHOUSE</span><span class="v'+c('wh')+'">'+se.wh+'</span>'+
+    '<span class="k">WH STATE</span><span class="v'+c('whState')+'" style="color:'+(se.whState==='RUNNING'?'var(--green)':'#aaa')+'">'+(se.whState==='RUNNING'?'● RUNNING':'○ SUSPENDED')+'</span>'+
+    '<span class="k">DATABASE</span><span class="v'+c('db')+'">'+se.db+'</span>'+
+    '<span class="k">SCHEMA</span><span class="v'+c('sch')+'">'+se.sch+'</span></div>';
+  prevSess = se;
+  const d = se.doneIdx;
+  h += '<div class="h-lab">Object explorer</div><div class="tree"><div class="t">🗄 BANKING_DB</div><div class="t l1">📁 RAW</div>';
+  ['Tables','Stages','Streams','File formats'].forEach(g=>{
+    const items = OBJ.filter(o=>o.g===g);
+    h += '<div class="grph">'+g+'</div>';
+    let any=false;
+    items.forEach(o=>{
+      if(o.at<=d){ any=true;
+        const isNew = o.at===d && d===st.scr;
+        const isChg = o.chgAt===d && d===st.scr;
+        h += '<div class="t l3'+(isNew?' new':'')+(isChg?' chg':'')+'">'+(g==='Tables'?'▦':g==='Stages'?'☁':g==='Streams'?'🔖':'📄')+' '+o.n+(o.rows?'<span class="rc">'+o.rows(d)+'</span>':'')+'</div>';
+      }
+    });
+    if(!any) h += '<div class="t l3 ghost">(none yet)</div>';
+  });
+  h += '</div><div class="sidenote"><b style="color:var(--ink)">Outside the database:</b><br>☁ Integration <span class="mono">S3_BANK_INT</span> (Worksheet 02)<br>⚙ Warehouse <span class="mono">ETL_WH</span> (Worksheet 01)<br>🪣 S3 bucket <span class="mono">demo-bank-landing-zone</span>: 11 files</div>';
+  $('side').innerHTML = h;
+}
+
+/* ---------- intro ---------- */
+const LAYERS = [
+  ['🧠','Cloud Services','The brain / front desk','Reads your SQL, checks your permissions, plans the work and keeps the <b>catalog</b>: a notebook listing every database, table, column, stage and file loaded. Statements like USE, CREATE TABLE and CREATE STAGE are handled <b>only here</b>.'],
+  ['⚙️','Virtual Warehouse','The kitchen / muscle','Rented compute power. Needed only when data must actually be <b>read or processed</b> (SELECT, COPY, INFER_SCHEMA). Billed per second while running (minimum 60 s per resume), free while suspended.'],
+  ['🗄️','Snowflake Storage','The pantry / shelves','Where <b>table data</b> lives, as compressed, columnar <b>micro-partitions</b>. Tables are empty until COPY/INSERT writes here.'],
+  ['🔐','Storage Integration','The security pass','Lets Snowflake borrow an AWS IAM role (with an external ID), so <b>no AWS passwords or keys are stored in Snowflake</b>.'],
+  ['🪣','AWS S3 bucket','The supplier’s warehouse (outside Snowflake)','Your raw files: customers CSVs, accounts CSVs, transactions JSON, merchant_categories.csv, branches.parquet. A <b>stage</b> is just Snowflake’s saved address for this place.']
+];
+function renderIntro(){
+  let h = '<div class="pane"><div class="kicker">Start here · 2 minute primer</div><h1 class="title">What happens when you press <em>Run</em>?</h1>'+
+  '<p class="sub">Every statement in Worksheet 03 travels through the same 5 building blocks. Click each block to learn what it does. Then press <b>Next ▶</b> and follow the statements one by one. For each one you will see the meaning, each word explained, an animated backend journey, the result and a quick quiz.</p>'+
+  '<div class="layers">';
+  LAYERS.forEach((l,i)=>{ h += '<div class="layer'+(st.introLayer===i?' on':'')+'" data-i="'+i+'" style="animation-delay:'+(i*80)+'ms"><div class="ico">'+l[0]+'</div><div><h4>'+l[1]+' <span style="font-weight:300;color:var(--muted);font-size:13px">· '+l[2]+'</span></h4><p>Click to expand</p><div class="more">'+l[3]+'</div></div></div>'; });
+  h += '</div><div class="card" style="margin-top:16px"><h3>🧭 How to use this walkthrough</h3><p><b>Next ▶</b> always takes you to the very next thing: the next tab, the next backend step, or the next statement. Keyboard: <span class="pill">→</span> next, <span class="pill">←</span> back. The right-hand panel shows your <b>session</b> and <b>objects</b> changing live. Statement <b style="color:var(--amber)">11 ★</b> is the one you asked about, with an extra 🧪 What-if Lab.</p></div></div>';
+  $('center').innerHTML = h;
+  $('center').querySelectorAll('.layer').forEach(el=>el.onclick=()=>{ st.introLayer = st.introLayer===+el.dataset.i?null:+el.dataset.i; renderIntro(); });
+}
+
+/* ---------- summary ---------- */
+function renderSummary(){
+  const y = v => v?'<span class="y">●</span>':'<span class="nn">—</span>';
+  let rows = S.map((s,i)=>[String(i+1).padStart(2,'0')+'  '+esc(s.short)+(s.star?' ★':''), y(s.flags.wh), y(s.flags.s3), s.flags.changes==='Nothing'?'<span class="nn">nothing</span>':s.flags.changes==='Table data'?'<b style="color:var(--green)">table data</b>':s.flags.changes==='Catalog'?'<span style="color:var(--cyan2)">catalog</span>':'<span style="color:var(--amber)">session</span>']);
+  let h = '<div class="pane"><div class="kicker">Recap</div><h1 class="title">What touched what <em>in Worksheet 03</em></h1><p class="sub">If you remember this table, you understand how Snowflake works internally.</p>'+
+  '<div class="card"><div class="tablewrap"><table class="res matrix"><tr><th>Statement</th><th>Used warehouse?</th><th>Talked to S3?</th><th>What changed</th></tr>'+rows.map((r,i)=>'<tr style="animation-delay:'+(i*40)+'ms"><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'</table></div></div>'+
+  '<div class="grid2"><div class="card"><h3>🧠 3 rules of thumb</h3><p>1. <b>USE / CREATE / ALTER</b> = metadata only: no warehouse, and no cost unless Cloud Services use goes over 10% of your daily warehouse usage.</p><p>2. <b>@ = files</b>. Reading files needs a warehouse; listing them does not.</p><p>3. Data is in Snowflake only after <b>COPY INTO / INSERT</b>.</p></div>'+
+  '<div class="card"><h3>➡ What comes next in your simulator</h3><p><b>WS 04</b>: COPY options (errors, ON_ERROR, idempotency).<br><b>WS 05</b>: a stored procedure that loads RAW automatically. The stream from step 12 then shows 318 rows.<br><b>WS 06</b>: the CORE layer, where the fraud rules join MERCHANT_CATEGORIES.</p></div></div></div>';
+  $('center').innerHTML = h;
+}
+
+/* ---------- statement screen ---------- */
+function renderStmt(){
+  const s = S[st.scr], tabs = TAB_DEF(s);
+  st.seen[st.scr+'_'+st.tab] = 1;
+  let h = '<div class="kicker'+(s.star?' amber':'')+'">Statement '+(st.scr+1)+' / '+S.length+' · '+s.kick+'</div><h1 class="title">'+s.title+'</h1>';
+  h += '<div class="sqlbox">'+hl(s.sql)+'</div><div id="tabs">';
+  tabs.forEach((t,i)=>{ h += '<button class="tab'+(t.lab?' lab':'')+(i===st.tab?' on':(st.seen[st.scr+'_'+i]?' seen':''))+'" data-t="'+i+'"><span class="b">'+(t.lab?'🧪':i+1)+'</span>'+t.n+'</button>'; });
+  h += '</div><div id="pane" class="pane"></div>';
+  $('center').innerHTML = h;
+  $('center').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ st.tab=+b.dataset.t; if(tabs[st.tab].k==='run') st.micro=0; render(); });
+  const k = tabs[st.tab].k, P = $('pane');
+  if(k==='mean'){
+    P.innerHTML = '<div class="card"><p class="big">'+s.big+'</p><div>'+
+      '<span class="pill '+(s.flags.wh?'warn':'no')+'">'+(s.flags.wh?'⚙ uses the warehouse':'⚙ no warehouse needed')+'</span>'+
+      '<span class="pill '+(s.flags.s3?'warn':'no')+'">'+(s.flags.s3?'🪣 talks to S3':'🪣 does not touch S3')+'</span>'+
+      '<span class="pill ok">changes: '+s.flags.changes.toLowerCase()+'</span></div></div>'+
+      '<div class="analogy"><div class="ic">'+s.analogy[0]+'</div><p><b>Real-life analogy · </b>'+s.analogy[1]+'</p></div>'+(s.extra||'');
+  }
+  else if(k==='words'){
+    P.innerHTML = '<p class="sub" style="margin-bottom:10px">Click each piece to open its explanation, or <a href="#" id="openAll" style="color:var(--cyan)">open all</a>.</p>'+
+      s.words.map((w,i)=>'<div class="wline'+(i===0?' open':'')+'"><div class="code"><span class="ln">'+(i+1)+'</span>'+hl(w[0])+'<span class="chev">›</span></div><div class="ex">'+w[1]+'</div></div>').join('');
+    P.querySelectorAll('.wline .code').forEach(c=>c.onclick=()=>c.parentNode.classList.toggle('open'));
+    $('openAll').onclick=e=>{e.preventDefault();P.querySelectorAll('.wline').forEach(w=>w.classList.add('open'));};
+  }
+  else if(k==='run') renderRun(P,s);
+  else if(k==='res') P.innerHTML = '<div class="card"><h3>What you see in Snowsight</h3>'+s.result()+'</div>';
+  else if(k==='lab') renderLab(P);
+  else if(k==='quiz') renderQuiz(P,s);
+}
+
+/* ---------- backend diagram ---------- */
+const NODES = {
+  you:  {x:1.5,y:38,w:12,t:'👤 You',s:'Worksheet (Snowsight)',tip:'Where you type SQL. Only the text is sent to Snowflake.'},
+  parse:{x:19.5,y:15,w:15.5,t:'📝 Parser',s:'is the SQL grammatically valid?',tip:'Reads your SQL like a grammar teacher and resolves names.'},
+  sec:  {x:37,y:15,w:15.5,t:'🛡 Security',s:'RBAC: does your ROLE have permission?',tip:'The bouncer: checks privileges of the current role.'},
+  opt:  {x:19.5,y:60,w:15.5,t:'🧭 Optimizer',s:'plans the cheapest way',tip:'Decides which files or partitions to read and in which order.'},
+  meta: {x:37,y:60,w:15.5,t:'📚 Metadata catalog',s:'objects, columns, load history',tip:'Snowflake’s notebook of everything that exists.'},
+  wh:   {x:58,y:12,w:18,t:'⚙ Warehouse ETL_WH',s:'compute: reads and processes data',tip:'Virtual warehouse: CPUs + memory. Billed only while running.'},
+  sfs:  {x:80.5,y:12,w:18,t:'🗄 Snowflake storage',s:'table data as micro-partitions',tip:'Permanent home of table rows.'},
+  int:  {x:58,y:62,w:18,t:'🔐 S3_BANK_INT',s:'borrows the AWS IAM role',tip:'Storage integration: trust pass to AWS, no keys stored.'},
+  s3:   {x:80.5,y:62,w:18,t:'🪣 AWS S3',s:'demo-bank-landing-zone',tip:'Your raw files, outside Snowflake.'}
+};
+let anim = null;
+function renderRun(P,s){
+  const J = s.journey, m = Math.min(st.micro, J.length-1), cur = J[m];
+  const used = new Set(J.filter(j=>!j.skip).map(j=>j.at));
+  const visited = new Set(J.slice(0,m).map(j=>j.at));
+  const wst = whStateNow();
+  let d = '<div id="diag"><div class="grp" style="left:18%;top:6%;width:36.5%;height:86%"><span class="gl">Cloud Services</span></div><svg id="svg"></svg>';
+  for(const k in NODES){ const n = NODES[k];
+    const cls = (k===cur.at?' active':'')+(visited.has(k)&&k!==cur.at?' visited':'')+(!used.has(k)&&k!=='you'?' unused':'');
+    d += '<div class="node'+cls+'" id="n_'+k+'" title="'+esc(n.tip)+'" style="left:'+n.x+'%;top:'+n.y+'%;width:'+n.w+'%"><div class="nt">'+n.t+'</div><div class="ns">'+n.s+'</div>'+(k==='wh'?'<span class="st '+(wst==='RUNNING'?'run':'sus')+'">'+(wst==='RUNNING'?'● RUNNING':'○ SUSPENDED')+(cur.skip||!used.has('wh')?' · not used here':'')+'</span>':'')+'</div>';
+  }
+  d += '</div><div class="legend"><span><i style="background:var(--cyan)"></i>active now</span><span><i style="background:#1d5a86"></i>already visited</span><span><i style="background:#1a2c48;opacity:.5"></i>not used by this statement</span><span>Hover over a box for a simple explanation</span></div>';
+  d += '<div class="card" id="narr"><div class="counter">'+(m+1)+'<small>OF '+J.length+'</small></div><div><div class="ntitle">'+cur.h+'</div><div class="ntext">'+cur.t+'</div>'+(cur.viz?'<div class="viz">'+cur.viz+'</div>':'')+
+    '<div class="ctrls"><button class="btn" id="mPrev" '+(m===0?'disabled':'')+'>◀ Previous step</button><button class="btn pri" id="mNext">'+(m<J.length-1?'Next step ▶':'See the result ▶')+'</button><button class="btn" id="mPlay">▶▶ Auto-play</button><button class="btn" id="mReset">↺ Replay</button></div>'+
+    '<div class="mini-steps">'+J.map((_,i)=>'<span class="'+(i<=m?'on':'')+'"></span>').join('')+'</div></div></div>';
+  P.innerHTML = d;
+  $('mPrev').onclick=()=>{ st.micro=Math.max(0,m-1); render(); };
+  $('mNext').onclick=()=>next();
+  $('mReset').onclick=()=>{ st.micro=0; render(); };
+  $('mPlay').onclick=()=>autoPlay();
+  requestAnimationFrame(()=>drawPath(J,m));
+}
+function center(k){
+  const D = $('diag'), e = $('n_'+k); if(!D||!e) return null;
+  const a = D.getBoundingClientRect(), b = e.getBoundingClientRect();
+  return {x:b.left-a.left+b.width/2, y:b.top-a.top+b.height/2};
+}
+function drawPath(J,m){
+  const svg = $('svg'); if(!svg) return;
+  let h = '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#29b5e8"/></marker></defs>';
+  for(let i=1;i<=m;i++){
+    const a = center(J[i-1].at), b = center(J[i].at); if(!a||!b||J[i-1].at===J[i].at) continue;
+    const last = i===m;
+    h += '<line x1="'+a.x+'" y1="'+a.y+'" x2="'+b.x+'" y2="'+b.y+'" stroke="'+(last?'#29b5e8':'#1d5a86')+'" stroke-width="'+(last?2.5:1.5)+'" stroke-dasharray="6 5" '+(last?'marker-end="url(#ar)"':'')+' opacity="'+(last?1:.6)+'"/>';
+  }
+  h += '<circle id="pkt" r="7" fill="#7fd8ff" style="filter:drop-shadow(0 0 8px #29b5e8)"/>';
+  svg.innerHTML = h;
+  const from = center(J[Math.max(0,m-1)].at), to = center(J[m].at), c = $('pkt');
+  if(!from||!to) return;
+  cancelAnimationFrame(anim);
+  const t0 = performance.now(), dur = 650;
+  const stepA = t => { const p = Math.min(1,(t-t0)/dur), e = p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    c.setAttribute('cx', from.x+(to.x-from.x)*e); c.setAttribute('cy', from.y+(to.y-from.y)*e);
+    if(p<1) anim = requestAnimationFrame(stepA); };
+  anim = requestAnimationFrame(stepA);
+}
+let playT = null;
+function autoPlay(){
+  clearInterval(playT);
+  const s = S[st.scr];
+  playT = setInterval(()=>{
+    if(st.scr<0||st.scr>=S.length||TAB_DEF(S[st.scr])[st.tab].k!=='run'||st.micro>=s.journey.length-1){ clearInterval(playT); return; }
+    st.micro++; render();
+  }, 2600);
+}
+window.addEventListener('resize',()=>{ if(st.scr>=0&&st.scr<S.length&&TAB_DEF(S[st.scr])[st.tab].k==='run') drawPath(S[st.scr].journey,Math.min(st.micro,S[st.scr].journey.length-1)); });
+
+/* ---------- quiz ---------- */
+function renderQuiz(P,s){
+  const ans = st.quiz[st.scr];
+  P.innerHTML = '<div class="card"><h3>🎯 '+s.quiz.q+'</h3>'+s.quiz.o.map((o,i)=>'<button class="opt'+(ans!==undefined?(i===s.quiz.a?' right':(i===ans?' wrong':'')):'')+'" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+o+'</button>').join('')+
+    (ans!==undefined?'<div class="why">'+(ans===s.quiz.a?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+s.quiz.why+'</div>':'')+'</div>';
+  P.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ st.quiz[st.scr]=+b.dataset.i; render(); });
+}
+
+/* ---------- WHAT-IF LAB for MERCHANT_CATEGORIES ---------- */
+const SCEN = [
+  {k:'first',n:'First run',d:'Table does not exist yet',
+   sql:'CREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="tobj" style="opacity:.4;border-style:dashed">(nothing on the shelf)</div><span class="arrow" style="color:var(--cyan);font-size:22px">➜</span><div class="tobj fresh">▦ MERCHANT_CATEGORIES<br><span style="color:var(--muted)">0 rows · new</span></div></div>',
+   out:()=>ok('Table MERCHANT_CATEGORIES successfully created.'),
+   ex:'Normal case: a brand-new empty table.'},
+  {k:'rerun',n:'Run it again (after COPY)',d:'Table exists with 12 rows',
+   sql:'CREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="tobj dead">▦ MERCHANT_CATEGORIES<br>12 rows</div><span class="arrow" style="color:var(--amber);font-size:22px">➜</span><div class="tobj fresh">▦ MERCHANT_CATEGORIES<br><span style="color:var(--muted)">0 rows · new version</span></div></div>',
+   out:()=>ok('Table MERCHANT_CATEGORIES successfully created.')+'<div style="margin-top:8px">'+wn('Success message, but your 12 rows are gone. The old version is kept in Time Travel (default retention 1 day). To recover it: rename the new table, then UNDROP TABLE RAW.MERCHANT_CATEGORIES.')+'</div>',
+   ex:'The most common beginner surprise. <b>OR REPLACE never asks “are you sure?”.</b> In real projects, re-running a whole worksheet can wipe loaded tables this way.'},
+  {k:'plain',n:'Remove “OR REPLACE”',d:'CREATE TABLE … when it exists',
+   sql:'CREATE TABLE RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="tobj">▦ MERCHANT_CATEGORIES<br>12 rows · untouched</div><span class="arrow" style="color:var(--coral);font-size:22px">✖</span><div class="tobj err">new table<br><span style="color:var(--coral)">refused</span></div></div>',
+   out:()=>er("SQL compilation error: Object 'MERCHANT_CATEGORIES' already exists."),
+   ex:'Safe but noisy: the statement fails, and your data is protected.'},
+  {k:'ine',n:'IF NOT EXISTS',d:'The safe re-runnable version',
+   sql:'CREATE TABLE IF NOT EXISTS RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="tobj fresh">▦ MERCHANT_CATEGORIES<br>12 rows · kept</div></div>',
+   out:()=>ok('MERCHANT_CATEGORIES already exists, statement succeeded.'),
+   ex:'Creates the table only if it is missing, otherwise does nothing. Worksheet 05 uses this pattern for its control tables.'},
+  {k:'nodb',n:'Skip USE SCHEMA',d:'No current database in session',
+   sql:'-- new worksheet, no USE SCHEMA\nCREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="flow"><span class="chipbox">RAW.MERCHANT_CATEGORIES</span><span class="arrow">➜</span><span class="chipbox" style="border-color:var(--coral)">??? .RAW.MERCHANT_CATEGORIES</span></div></div>',
+   out:()=>er("Cannot perform CREATE TABLE. This session does not have a current database. Call 'USE DATABASE', or use a qualified name."),
+   ex:'Name resolution (step 3) has nothing to fill in. Fix: run <code>USE SCHEMA BANKING_DB.RAW</code> or write <code>BANKING_DB.RAW.MERCHANT_CATEGORIES</code>.'},
+  {k:'role',n:'Wrong role',d:'USE ROLE REPORTER first',
+   sql:'USE ROLE REPORTER;\nCREATE OR REPLACE TABLE RAW.MERCHANT_CATEGORIES (...);',
+   vis:()=>'<div class="tbl-anim"><div class="tobj err">🛡 Security check<br><span style="color:var(--coral)">REPORTER has no CREATE TABLE on RAW</span></div></div>',
+   out:()=>er("SQL access control error: Insufficient privileges to operate on schema 'RAW'"),
+   ex:'REPORTER is read-only (Worksheet 02 gave it SELECT on REPORTING views). The packet stops at the 🛡 Security box.'}
+];
+function renderLab(P){
+  const sc = SCEN.find(x=>x.k===st.labScen);
+  let h = '<div class="card"><h3>🧪 Part A · What if…? Pick a situation</h3><p style="color:var(--muted)">Each card runs a slightly different version of your statement against a different starting state.</p><div class="scen">'+
+    SCEN.map(x=>'<button class="'+(x.k===st.labScen?'on':'')+'" data-k="'+x.k+'"><b>'+x.n+'</b>'+x.d+'</button>').join('')+'</div>';
+  if(sc) h += '<div class="pane"><div class="sqlbox" style="margin-bottom:10px">'+hl(sc.sql)+'</div>'+sc.vis()+sc.out()+'<p style="margin-top:10px">'+sc.ex+'</p></div>';
+  else h += '<p style="color:var(--dim)">↑ Click a card to run it.</p>';
+  h += '</div>';
+  h += '<div class="card"><h3>🧪 Part B · Try inserting your own row</h3><p style="color:var(--muted)">Your table enforces <b>maximum lengths</b>. Type values and press INSERT to see what Snowflake would say. (Tip: try MCC <code>54111</code> or RISK_LEVEL <code>EXTREMELY_HIGH</code>.)</p>'+
+    '<div class="inrow"><div><label>MCC · VARCHAR(4)</label><input id="iM" value="7011"><div class="meter"><i id="mM"></i></div><div class="mlab" id="lM"></div></div>'+
+    '<div><label>CATEGORY · VARCHAR(40)</label><input id="iC" value="Hotels"><div class="meter"><i id="mC"></i></div><div class="mlab" id="lC"></div></div>'+
+    '<div><label>RISK_LEVEL · VARCHAR(10)</label><input id="iR" value="MEDIUM"><div class="meter"><i id="mR"></i></div><div class="mlab" id="lR"></div></div>'+
+    '<div><button class="btn amb" id="iGo" style="padding:10px 16px">INSERT ▶</button></div></div>'+
+    '<div class="sqlbox" id="iSql" style="margin:4px 0 10px"></div><div id="iOut"></div>'+
+    (st.labRows.length?'<h3 style="font:700 13px var(--head);margin:14px 0 6px">Your practice rows (only in this lab, not in the real table)</h3>'+tbl(['MCC','CATEGORY','RISK_LEVEL'],st.labRows.map(r=>r.map(v=>v===''?'<span style="color:var(--dim)">NULL</span>':esc(v))))+'<button class="btn" id="iClr" style="margin-top:8px">Clear practice rows</button>':'')+
+    '</div>';
+  P.innerHTML = h;
+  P.querySelectorAll('.scen button').forEach(b=>b.onclick=()=>{ st.labScen=b.dataset.k; render(); });
+  const F = [['iM','mM','lM',4],['iC','mC','lC',40],['iR','mR','lR',10]];
+  const upd = ()=>{
+    F.forEach(([i,m,l,max])=>{ const n=$(i).value.length; $(m).style.width=Math.min(100,n/max*100)+'%'; $(m).className=n>max?'over':''; $(l).textContent=n+' / '+max+' characters'+(n>max?' ✖ too long':''); $(l).style.color=n>max?'var(--coral)':''; });
+    const q = v => v===''?'NULL':"'"+v.replace(/'/g,"''")+"'";
+    $('iSql').innerHTML = hl('INSERT INTO RAW.MERCHANT_CATEGORIES VALUES ('+q($('iM').value)+', '+q($('iC').value)+', '+q($('iR').value)+');');
+  };
+  F.forEach(f=>$(f[0]).oninput=upd); upd();
+  $('iGo').onclick=()=>{
+    const v = F.map(f=>$(f[0]).value);
+    const bad = F.findIndex((f,i)=>v[i].length>f[3]);
+    if(bad>=0){ $('iOut').innerHTML = er("String '"+esc(v[bad])+"' is too long and would be truncated")+'<p style="margin-top:8px;color:var(--muted)">The whole row is rejected, nothing is inserted. Column <b>'+['MCC','CATEGORY','RISK_LEVEL'][bad]+'</b> allows max '+F[bad][3]+' characters. During COPY INTO, this same check makes a file fail (or skips the row with ON_ERROR = CONTINUE).</p>'; return; }
+    st.labRows.push(v); render();
+    setTimeout(()=>{ const o=$('iOut'); if(o) o.innerHTML = ok('number of rows inserted: 1')+(v.some(x=>x==='')?'<p style="margin-top:8px;color:var(--muted)">Empty value became <b>NULL</b>. Allowed, because no column is NOT NULL.</p>':'')+(v[2]&&!['LOW','MEDIUM','HIGH'].includes(v[2])?'<p style="margin-top:8px;color:var(--amber)">⚠ “'+esc(v[2])+'” was accepted even though it is not LOW/MEDIUM/HIGH. Snowflake has no CHECK constraints, so data-quality tests (WS 07 / dbt accepted_values) catch this.</p>':''); },0);
+  };
+  const c = $('iClr'); if(c) c.onclick=()=>{ st.labRows=[]; render(); };
+}
+
+/* =====================================================================
+   Navigation
+   ===================================================================== */
+function go(scr){ clearInterval(playT); st.scr = Math.max(-1,Math.min(S.length,scr)); st.tab=0; st.micro=0; render(); $('center').scrollTop=0; }
+function next(){
+  clearInterval(playT);
+  if(st.scr<0||st.scr>=S.length){ return go(st.scr+1); }
+  const s = S[st.scr], tabs = TAB_DEF(s);
+  if(tabs[st.tab].k==='run' && st.micro < s.journey.length-1){ st.micro++; return render(); }
+  if(st.tab < tabs.length-1){ st.tab++; st.micro=0; render(); $('center').scrollTop=0; return; }
+  go(st.scr+1);
+}
+function back(){
+  clearInterval(playT);
+  if(st.scr<0) return;
+  if(st.scr>=S.length){ st.scr=S.length-1; st.tab=TAB_DEF(S[st.scr]).length-1; return render(); }
+  const s = S[st.scr], tabs = TAB_DEF(s);
+  if(tabs[st.tab].k==='run' && st.micro>0){ st.micro--; return render(); }
+  if(st.tab>0){ st.tab--; if(TAB_DEF(s)[st.tab].k==='run') st.micro=s.journey.length-1; return render(); }
+  if(st.scr===0) return go(-1);
+  st.scr--; st.tab=TAB_DEF(S[st.scr]).length-1; render();
+}
+function hint(){
+  if(st.scr<0) return 'Next: <b>Statement 1 · USE ROLE SYSADMIN</b>';
+  if(st.scr>=S.length) return '🎉 You finished Worksheet 03, Saurav!';
+  const s = S[st.scr], tabs = TAB_DEF(s), k = tabs[st.tab].k;
+  if(k==='run' && st.micro < s.journey.length-1) return 'Next: backend step <b>'+(st.micro+2)+' / '+s.journey.length+' · '+s.journey[st.micro+1].h.replace(/^\d+ · /,'')+'</b>';
+  if(st.tab < tabs.length-1) return 'Next: <b>'+tabs[st.tab+1].n+'</b> for this statement';
+  return st.scr+1<S.length ? 'Next statement: <b>'+(st.scr+2)+' · '+esc(S[st.scr+1].short)+'</b>' : 'Next: <b>Recap</b>';
+}
+function render(){
+  renderChrome();
+  if(st.scr<0) renderIntro(); else if(st.scr>=S.length) renderSummary(); else renderStmt();
+  renderSide();
+  $('hint').innerHTML = hint() + ' &nbsp; <span class="k">→</span> <span class="k">←</span>';
+  $('backBtn').disabled = st.scr<0;
+  $('nextBtn').disabled = st.scr>=S.length;
+  $('skipBtn').style.visibility = (st.scr>=0&&st.scr<S.length)?'visible':'hidden';
+}
+$('nextBtn').onclick = next; $('backBtn').onclick = back; $('skipBtn').onclick = ()=>go(st.scr+1);
+document.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.key==='ArrowRight'){e.preventDefault();next();} if(e.key==='ArrowLeft'){e.preventDefault();back();} });
+render();
+</script>
+<script>
+(function(){
+  const root = document.documentElement;
+  if (localStorage.getItem('sf_theme') === 'dark') root.setAttribute('data-theme', 'dark');
+  const btn = document.getElementById('themeBtn');
+  if (btn) {
+    btn.addEventListener('click', function() {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      if (next === 'dark') root.setAttribute('data-theme', 'dark');
+      else root.removeAttribute('data-theme');
+      localStorage.setItem('sf_theme', next);
+    });
+  }
+})();
+</script>
+<script src="notes.js"></script>
+</body>
+</html>

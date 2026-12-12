@@ -142,7 +142,7 @@
 .sf-master-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100001;
+  z-index: 100010;
   background: rgba(8, 18, 29, 0.7);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -416,7 +416,7 @@
 .sf-notes-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 99999;
+  z-index: 100010;
   background: rgba(8, 18, 29, 0.65);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1052,7 +1052,7 @@
 .sf-search-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100002;
+  z-index: 100010;
   background: rgba(8, 18, 29, 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);

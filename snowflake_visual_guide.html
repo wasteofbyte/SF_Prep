@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snowflake Banking Pipeline — Beginner's Visual Guide</title>
+<style>
+  :root {
+    --blue:        #3B82F6;
+    --blue-mid:    #1D4ED8;
+    --blue-light:  #EFF6FF;
+    --purple:      #8B5CF6;
+    --purple-mid:  #6D28D9;
+    --purple-light:#F5F3FF;
+    --green:       #10B981;
+    --green-mid:   #047857;
+    --green-light: #ECFDF5;
+    --amber:       #F59E0B;
+    --amber-mid:   #B45309;
+    --amber-light: #FFFBEB;
+    --red:         #EF4444;
+    --slate:       #64748B;
+    --slate-light: #F8FAFC;
+    --dark:        #0F172A;
+    --card-bg:     #FFFFFF;
+    --border:      #E2E8F0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: #F1F5F9;
+    color: #1E293B;
+    line-height: 1.65;
+    padding: 24px 16px 60px;
+  }
+
+  /* ───── HERO ───── */
+  .hero {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 50%, #1D4ED8 100%);
+    border-radius: 20px;
+    padding: 48px 40px;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 32px;
+    box-shadow: 0 20px 50px rgba(29,78,216,.35);
+  }
+  .hero .tag {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+  .hero h1 { font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+  .hero p  { font-size: 15px; color: rgba(255,255,255,.75); max-width: 600px; margin: 0 auto; }
+
+  /* ───── TOC ───── */
+  .toc {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 32px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .toc h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--slate); margin-bottom: 14px; }
+  .toc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap: 10px; }
+  .toc-item {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--slate-light); border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; font-weight: 500;
+    text-decoration: none; color: #1E293B;
+    border: 1px solid var(--border);
+    transition: background .2s;
+  }
+  .toc-item:hover { background: #E0E7FF; }
+  .toc-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* ───── SECTION WRAPPER ───── */
+  .section {
+    background: var(--card-bg);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 32px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07);
+    border: 1px solid var(--border);
+  }
+  .section-header {
+    padding: 22px 32px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .section-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+    background: rgba(255,255,255,.2);
+  }
+  .section-header h2 { font-size: 20px; font-weight: 700; color: #fff; }
+  .section-header p  { font-size: 13px; color: rgba(255,255,255,.8); margin-top: 2px; }
+
+  .sh-blue   { background: linear-gradient(135deg, var(--blue-mid), var(--blue)); }
+  .sh-purple { background: linear-gradient(135deg, var(--purple-mid), var(--purple)); }
+  .sh-green  { background: linear-gradient(135deg, var(--green-mid), var(--green)); }
+
+  .section-body { padding: 28px 32px; display: flex; flex-direction: column; gap: 28px; }
+
+  /* ───── CONCEPT CARDS ───── */
+  .concept {
+    background: var(--slate-light);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .concept-title {
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .concept-body { padding: 18px 20px; }
+
+  /* ───── ANALOGY BOX ───── */
+  .analogy {
+    background: var(--amber-light);
+    border: 1.5px solid #FCD34D;
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 14px;
+  }
+  .analogy-icon { font-size: 22px; flex-shrink: 0; }
+  .analogy strong { color: var(--amber-mid); }
+
+  /* ───── NOTE BOX ───── */
+  .note {
+    background: var(--blue-light);
+    border: 1.5px solid #93C5FD;
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex; gap: 12px; align-items: flex-start;
+    font-size: 14px;
+  }
+  .note-icon { font-size: 20px; flex-shrink: 0; }
+
+  /* ───── PIPELINE DIAGRAM ───── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 16px 0;
+  }
+  .pipe-box {
+    border-radius: 12px;
+    padding: 14px 20px;
+    text-align: center;
+    min-width: 110px;
+    font-size: 13px;
+    font-weight: 600;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+    flex-shrink: 0;
+  }
+  .pipe-box .label { font-size: 11px; font-weight: 400; opacity: .75; margin-top: 3px; }
+  .pipe-arrow {
+    font-size: 22px;
+    color: var(--slate);
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  /* ───── TWO-COLUMN ───── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:640px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ───── ROLE TREE ───── */
+  .role-tree { font-size: 14px; }
+  .role-node {
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 8px; padding: 7px 14px;
+    font-weight: 600; font-size: 13px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12);
+    white-space: nowrap;
+  }
+  .role-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .role-indent { padding-left: 32px; border-left: 2px dashed #CBD5E1; margin-left: 20px; }
+  .connector { width: 24px; height: 2px; background: #CBD5E1; }
+
+  /* ───── GRANT TABLE ───── */
+  .grant-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .grant-table th {
+    background: #F1F5F9; padding: 10px 14px;
+    text-align: left; font-size: 12px; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--slate);
+    border-bottom: 2px solid var(--border);
+  }
+  .grant-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  .grant-table tr:last-child td { border-bottom: none; }
+  .grant-table tr:hover td { background: #F8FAFC; }
+
+  /* ───── BADGES ───── */
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-blue   { background: #DBEAFE; color: var(--blue-mid); }
+  .badge-purple { background: #EDE9FE; color: var(--purple-mid); }
+  .badge-green  { background: #D1FAE5; color: var(--green-mid); }
+  .badge-amber  { background: #FEF3C7; color: var(--amber-mid); }
+  .badge-red    { background: #FEE2E2; color: #991B1B; }
+  .badge-slate  { background: #F1F5F9; color: var(--slate); }
+
+  /* ───── S3 TRUST FLOW ───── */
+  .trust-flow {
+    display: flex; gap: 0; align-items: stretch;
+    background: var(--slate-light); border-radius: 14px;
+    overflow: hidden; border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .trust-box {
+    flex: 1; min-width: 140px; padding: 20px 16px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .trust-box .icon { font-size: 36px; }
+  .trust-box .name { font-size: 13px; font-weight: 700; }
+  .trust-box .desc { font-size: 12px; color: var(--slate); line-height: 1.4; }
+  .trust-sep {
+    display: flex; align-items: center; padding: 0 4px;
+    font-size: 20px; color: #94A3B8; align-self: center;
+  }
+
+  /* ───── TABLE SCHEMA ───── */
+  .schema-table {
+    background: var(--dark);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  .schema-table-header {
+    background: #1E3A5F; color: #93C5FD;
+    padding: 10px 16px; font-weight: 700; font-size: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .schema-row {
+    display: flex; padding: 7px 16px;
+    border-bottom: 1px solid #1E293B;
+    align-items: center;
+  }
+  .schema-row:last-child { border-bottom: none; }
+  .schema-row:hover { background: #1E293B; }
+  .schema-col-name { color: #E2E8F0; flex: 1; }
+  .schema-col-type { color: #6EE7B7; width: 140px; }
+  .schema-col-note { color: #94A3B8; font-size: 11px; }
+
+  /* ───── STREAM BOX ───── */
+  .stream-visual {
+    display: flex; flex-direction: column; gap: 0;
+    border-radius: 12px; overflow: hidden;
+    border: 2px solid #A78BFA;
+  }
+  .stream-layer {
+    padding: 12px 18px; font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  /* ───── CODE BLOCK ───── */
+  .code-block {
+    background: var(--dark);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 12.5px;
+    color: #E2E8F0;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .kw  { color: #93C5FD; }
+  .str { color: #6EE7B7; }
+  .cmt { color: #64748B; font-style: italic; }
+  .num { color: #FCA5A5; }
+  .fn  { color: #FCD34D; }
+
+  /* ───── STAT CARDS ───── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; }
+  .stat-card {
+    border-radius: 12px; padding: 16px 14px; text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat-card .num  { font-size: 28px; font-weight: 800; }
+  .stat-card .lbl  { font-size: 11px; color: var(--slate); font-weight: 500; margin-top: 2px; }
+
+  /* ───── MEDALLION ───── */
+  .medallion {
+    display: flex; flex-direction: column; gap: 0;
+    border-radius: 16px; overflow: hidden;
+    border: 2px solid var(--border);
+    max-width: 480px; margin: 0 auto;
+  }
+  .med-layer {
+    padding: 16px 22px; display: flex; gap: 14px; align-items: center;
+  }
+  .med-icon { font-size: 26px; flex-shrink: 0; }
+  .med-title { font-size: 15px; font-weight: 700; }
+  .med-desc  { font-size: 12px; opacity: .8; margin-top: 2px; }
+
+  /* ───── FOOTER ───── */
+  .footer {
+    text-align: center; padding: 24px;
+    color: var(--slate); font-size: 13px;
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+  }
+
+  h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  p  { font-size: 14px; color: #374151; }
+  ul { padding-left: 20px; }
+  li { font-size: 14px; color: #374151; margin-bottom: 4px; }
+
+:root{
+  --sf-bg:#F2F6FA;--sf-card:#FFFFFF;--sf-card2:#E9EFF5;--sf-ink:#0B1B2B;--sf-ink2:#46596B;--sf-ink3:#7F90A2;
+  --sf-line:rgba(11,27,43,.11);--sf-line2:rgba(11,27,43,.22);
+  --ice:#0A86C2;--ice-s:#DCEFF9;--teal:#0B8A6A;--teal-s:#DAF3EB;
+  --amber:#B86F00;--amber-s:#FFF0D4;--violet:#6D28D9;--violet-s:rgba(109,40,217,.10);
+  --red:#C93C3C;--red-s:#FCE4E4;--grid:rgba(10,134,194,.055);
+  --f-head:"Space Grotesk",sans-serif;--f-body:"IBM Plex Sans",sans-serif;--f-mono:"JetBrains Mono",monospace;
+}
+[data-theme="dark"]{
+  --sf-bg:#07111C;--sf-card:#0F1D2C;--sf-card2:#16293B;--sf-ink:#E5EDF5;--sf-ink2:#9DB0C3;--sf-ink3:#687D91;
+  --sf-line:rgba(229,237,245,.10);--sf-line2:rgba(229,237,245,.22);
+  --ice:#4CC3F0;--ice-s:rgba(76,195,240,.13);--teal:#3FD3A8;--teal-s:rgba(63,211,168,.13);
+  --amber:#FFB938;--amber-s:rgba(255,185,56,.13);--violet:#A78BFA;--violet-s:rgba(167,139,250,.13);
+  --red:#FF7070;--red-s:rgba(255,112,112,.14);--grid:rgba(76,195,240,.045);
+}
+header.topbar#sfTopBar{
+  position:sticky !important;top:0 !important;z-index:99999 !important;
+  display:flex;align-items:center;gap:10px;padding:9px 22px;
+  border-bottom:1px solid var(--sf-line);background:var(--sf-card);
+  color:var(--sf-ink);backdrop-filter:saturate(1.4) blur(12px);
+  font-family:var(--f-body);flex-wrap:wrap;
+}
+header.topbar#sfTopBar .sf-mod-pill{
+  font-family:var(--f-mono);font-size:11.5px;font-weight:700;
+  color:var(--ice);background:var(--ice-s);border:1px solid rgba(10,134,194,.25);
+  padding:4px 11px;border-radius:99px;white-space:nowrap;
+}
+header.topbar#sfTopBar .sf-sp{flex:1;min-width:8px}
+header.topbar#sfTopBar .theme{
+  border:1px solid var(--sf-line2);background:var(--sf-card2);color:var(--sf-ink);
+  border-radius:8px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:var(--f-body);white-space:nowrap;transition:all .15s;
+}
+header.topbar#sfTopBar .theme:hover{border-color:var(--ice);color:var(--ice)}
+@media(max-width:720px){
+  header.topbar#sfTopBar{padding:8px 12px;gap:6px}
+  header.topbar#sfTopBar .sf-mod-pill{display:none}
+}
+
+/* SF_Prep Light & Dark Theme Sync for Snowflake Banking Visual Guide */
+:root{
+  --bg:var(--sf-bg); --card:var(--sf-card); --card2:var(--sf-card2);
+  --ink:var(--sf-ink); --ink2:var(--sf-ink2); --ink3:var(--sf-ink3);
+  --line:var(--sf-line); --line2:var(--sf-line2);
+  --card-bg:var(--sf-card); --border:var(--sf-line2);
+  --slate-light:var(--sf-card2); --slate:var(--sf-ink2);
+  --blue-light:var(--ice-s); --amber-light:var(--amber-s); --green-light:var(--teal-s); --purple-light:var(--violet-s);
+  --blue:var(--ice); --blue-mid:var(--ice); --green:var(--teal); --green-mid:var(--teal); --purple:var(--violet); --purple-mid:var(--violet); --amber-mid:var(--amber);
+}
+body{
+  padding:0 !important;
+  font-family:var(--f-body) !important;
+  color:var(--sf-ink) !important;
+  background:
+    radial-gradient(1100px 600px at 88% 4%, var(--ice-s), transparent 62%),
+    radial-gradient(950px 550px at 8% 35%, var(--teal-s), transparent 60%),
+    radial-gradient(1000px 600px at 80% 72%, var(--violet-s), transparent 60%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 34px 34px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 34px 34px,
+    var(--sf-bg) !important;
+  background-attachment:fixed !important;
+}
+.sf-guide-wrap{max-width:1080px;margin:0 auto;padding:28px 24px 64px;position:relative;z-index:1}
+.toc-item{color:var(--sf-ink) !important;background:var(--sf-card2) !important;border-color:var(--sf-line) !important}
+.toc-item:hover{background:var(--ice-s) !important;border-color:var(--ice) !important;color:var(--ice) !important}
+.grant-table th{background:var(--sf-card2) !important;color:var(--sf-ink2) !important}
+.grant-table tr:hover td{background:var(--ice-s) !important}
+.grant-table td, .concept, .toc, .section{border-color:var(--sf-line) !important}
+.concept{background:var(--sf-card2) !important}
+.section, .toc{background:var(--sf-card) !important}
+.analogy{color:var(--sf-ink) !important}
+.note{color:var(--sf-ink) !important}
+.section-header{justify-content:space-between}
+.section-header .sh-left{display:flex;align-items:center;gap:16px}
+.section-header .topic-note-btn{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.35)}
+.section-header .topic-note-btn:hover{background:#fff;color:var(--ice)}
+[data-theme="dark"] .code-block, [data-theme="dark"] pre{background:#09131f !important;border-color:var(--sf-line2) !important}
+
+
+.sh-blue{background:linear-gradient(135deg,#1D4ED8,#0A86C2) !important}
+.sh-purple{background:linear-gradient(135deg,#6D28D9,#8B5CF6) !important}
+.sh-green{background:linear-gradient(135deg,#047857,#0B8A6A) !important}
+.sf-guide-wrap{padding-bottom:84px !important}
+
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-grotesk@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+<link rel="stylesheet" href="notes.css?v=2">
+</head>
+<body>
+<header class="topbar" id="sfTopBar">
+  <a class="sf-topbar-home-btn" href="index.html" title="Back to SF Knowledge Base" aria-label="Home">🏠</a>
+  <span class="sf-mod-pill">Visual Guide · Snowflake Banking Pipeline</span>
+  <div class="sf-sp"></div>
+  <button class="top-notes-nav-btn" type="button" onclick="openTopicNotes('Guide: Snowflake Banking Pipeline Visual Guide')" title="Notes for Guide: Snowflake Banking Pipeline Visual Guide">📝 Notes</button>
+  <button class="theme" id="themeBtn" type="button">Dark / light</button>
+</header>
+<main class="sf-guide-wrap">
+
+<!-- ══════════════════════════════════════════════════════════
+     HERO
+══════════════════════════════════════════════════════════ -->
+<div class="hero">
+  <div class="tag">Zero to Hero · Visual Guide</div>
+  <h1>🏦 Snowflake Banking Data Pipeline</h1>
+  <p>Everything in that SQL worksheet — explained visually from first principles. No prior database knowledge needed.</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TABLE OF CONTENTS
+══════════════════════════════════════════════════════════ -->
+<div class="toc">
+  <h3>📋 What's inside</h3>
+  <div class="toc-grid">
+    <a class="toc-item" href="#overview">
+      <div class="toc-dot" style="background:#3B82F6"></div> Big Picture Overview
+    </a>
+    <a class="toc-item" href="#s01">
+      <div class="toc-dot" style="background:#3B82F6"></div> 01 · Environment Setup
+    </a>
+    <a class="toc-item" href="#s02">
+      <div class="toc-dot" style="background:#8B5CF6"></div> 02 · Security & RBAC
+    </a>
+    <a class="toc-item" href="#s03">
+      <div class="toc-dot" style="background:#10B981"></div> 03 · Stages & Raw Tables
+    </a>
+    <a class="toc-item" href="#summary">
+      <div class="toc-dot" style="background:#F59E0B"></div> Summary Cheatsheet
+    </a>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     BIG PICTURE
+══════════════════════════════════════════════════════════ -->
+<div id="overview" class="section">
+  <div class="section-header sh-blue">
+    <div class="section-icon">🗺️</div>
+    <div>
+      <h2>Big Picture — What Are We Building?</h2>
+      <p>The end-to-end journey of banking data, from raw files to ready-to-use reports</p>
+    </div>
+  <button class="topic-note-btn" type="button" data-topic="Banking Pipeline · Big Picture — What Are We Building?" style="margin-left:auto">📝 Notes</button></div>
+  <div class="section-body">
+
+    <div class="analogy">
+      <div class="analogy-icon">🏭</div>
+      <div>
+        <strong>Think of it like a factory.</strong> Raw materials (files on S3) arrive at the loading dock (Stage), go through quality control (RAW schema), get processed on the factory floor (CORE schema), and finished goods are sent to the showroom (REPORTING schema). The machinery that does all the work is the warehouse (compute).
+      </div>
+    </div>
+
+    <!-- Full pipeline -->
+    <div>
+      <h3>🔁 End-to-End Data Flow</h3>
+      <div class="pipeline" style="margin-top:16px;">
+        <div class="pipe-box" style="background:#FEF3C7;color:#92400E;border:2px solid #FCD34D;">
+          ☁️ AWS S3
+          <div class="label">Source files<br>(CSV / JSON)</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-box" style="background:#E0E7FF;color:#3730A3;border:2px solid #818CF8;">
+          🚉 Stage
+          <div class="label">Virtual loading<br>dock in Snowflake</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-box" style="background:#FEE2E2;color:#991B1B;border:2px solid #FCA5A5;">
+          🪨 RAW
+          <div class="label">Data as-is<br>(exact copy)</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-box" style="background:#FEF9C3;color:#854D0E;border:2px solid #FDE047;">
+          🔧 CORE
+          <div class="label">Cleaned &<br>conformed</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-box" style="background:#D1FAE5;color:#065F46;border:2px solid #6EE7B7;">
+          📊 REPORTING
+          <div class="label">BI-ready<br>views</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid">
+      <div class="stat-card" style="background:#EFF6FF;border-color:#BFDBFE;">
+        <div class="num" style="color:#1D4ED8">4</div>
+        <div class="lbl">Schemas Created</div>
+      </div>
+      <div class="stat-card" style="background:#F5F3FF;border-color:#C4B5FD;">
+        <div class="num" style="color:#6D28D9">4</div>
+        <div class="lbl">Custom Roles</div>
+      </div>
+      <div class="stat-card" style="background:#ECFDF5;border-color:#A7F3D0;">
+        <div class="num" style="color:#047857">3</div>
+        <div class="lbl">File Formats</div>
+      </div>
+      <div class="stat-card" style="background:#FFFBEB;border-color:#FDE68A;">
+        <div class="num" style="color:#B45309">4</div>
+        <div class="lbl">Raw Tables</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     SECTION 01 — ENVIRONMENT SETUP
+══════════════════════════════════════════════════════════ -->
+<div id="s01" class="section">
+  <div class="section-header sh-blue">
+    <div class="section-icon">🏗️</div>
+    <div>
+      <h2>Section 01 · Environment Setup</h2>
+      <p>Warehouse (compute) + Database + Schemas + File Formats</p>
+    </div>
+  <button class="topic-note-btn" type="button" data-topic="Banking Pipeline · Section 01 · Environment Setup" style="margin-left:auto">📝 Notes</button></div>
+  <div class="section-body">
+
+    <!-- ── 1.1 Warehouse ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#EFF6FF;color:#1D4ED8;">
+        ⚡ 1.1 &nbsp; What is a Virtual Warehouse?
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🚗</div>
+          <div>
+            <strong>Analogy: an engine, not a garage.</strong> A warehouse provides the CPU/RAM power to run queries. It doesn't store your data — that lives in the database. You can turn it off when you're not using it (auto-suspend) and it starts itself up again when a query arrives (auto-resume). You only pay while it's running — like a taxi that meters only while you're in it.
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div style="background:#EFF6FF;border-radius:12px;padding:16px;">
+            <h4 style="color:#1D4ED8;">⚡ WAREHOUSE (Compute)</h4>
+            <ul>
+              <li>Runs your SQL queries</li>
+              <li>Provides CPU + memory</li>
+              <li>Sized XSMALL → 6X-LARGE</li>
+              <li><strong>Auto-suspends</strong> after 60s idle</li>
+              <li><strong>Auto-resumes</strong> on first query</li>
+              <li>Billed per second of runtime</li>
+            </ul>
+          </div>
+          <div style="background:#F0FDF4;border-radius:12px;padding:16px;">
+            <h4 style="color:#065F46;">🗄️ DATABASE (Storage)</h4>
+            <ul>
+              <li>Holds your actual data</li>
+              <li>Organized into schemas + tables</li>
+              <li>Always "on" — data persists</li>
+              <li>Billed per TB stored</li>
+              <li>Completely separate cost</li>
+              <li>Shared across many warehouses</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">CREATE WAREHOUSE IF NOT EXISTS</span> ETL_WH
+  <span class="kw">WITH WAREHOUSE_SIZE</span> = <span class="str">'XSMALL'</span>   <span class="cmt">-- 1 credit/hr (smallest &amp; cheapest)</span>
+  AUTO_SUSPEND  = <span class="num">60</span>               <span class="cmt">-- pause after 60 seconds of idle</span>
+  AUTO_RESUME   = <span class="kw">TRUE</span>             <span class="cmt">-- wake up automatically</span>
+  INITIALLY_SUSPENDED = <span class="kw">TRUE</span>;      <span class="cmt">-- don't start billing right now</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 1.2 Database & Schemas ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#EFF6FF;color:#1D4ED8;">
+        🗂️ 1.2 &nbsp; Database & Schemas — the Medallion Architecture
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">📁</div>
+          <div>
+            <strong>Analogy: a filing cabinet with labeled drawers.</strong> <code>BANKING_DB</code> is the cabinet. Each schema is a drawer. We use the <em>Medallion pattern</em> — a well-known data engineering best practice that separates raw/untouched data from clean, validated data, from final reporting data. Each layer has a clear contract.
+          </div>
+        </div>
+
+        <!-- Medallion layers -->
+        <div class="medallion">
+          <div class="med-layer" style="background:#FEE2E2;">
+            <div class="med-icon">🪨</div>
+            <div>
+              <div class="med-title" style="color:#991B1B;">RAW &nbsp;<span class="badge badge-red">Landing Layer</span></div>
+              <div class="med-desc" style="color:#7F1D1D;">Data exactly as it arrived — no changes. The source of truth. Never modified.</div>
+            </div>
+          </div>
+          <div style="background:#FCA5A5;height:3px;"></div>
+          <div class="med-layer" style="background:#FEF9C3;">
+            <div class="med-icon">🔧</div>
+            <div>
+              <div class="med-title" style="color:#854D0E;">CORE &nbsp;<span class="badge badge-amber">Conformed Layer</span></div>
+              <div class="med-desc" style="color:#78350F;">Stored procedures clean, type-cast and join the raw data. Business logic lives here.</div>
+            </div>
+          </div>
+          <div style="background:#FDE047;height:3px;"></div>
+          <div class="med-layer" style="background:#F0FFF4;">
+            <div class="med-icon">🛠️</div>
+            <div>
+              <div class="med-title" style="color:#166534;">ETL &nbsp;<span class="badge badge-green">Control Layer</span></div>
+              <div class="med-desc" style="color:#14532D;">Stored procedures, tasks, audit tables — the machinery and plumbing, not data itself.</div>
+            </div>
+          </div>
+          <div style="background:#6EE7B7;height:3px;"></div>
+          <div class="med-layer" style="background:#D1FAE5;">
+            <div class="med-icon">📊</div>
+            <div>
+              <div class="med-title" style="color:#065F46;">REPORTING &nbsp;<span class="badge badge-green">Delivery Layer</span></div>
+              <div class="med-desc" style="color:#064E3B;">Views and aggregates served to BI tools (Tableau, Power BI, Looker). Read-only for consumers.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hierarchy visual -->
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:16px;">
+          <h4 style="margin-bottom:12px;">Snowflake Object Hierarchy</h4>
+          <div style="display:flex;align-items:flex-start;gap:0;flex-direction:column;font-size:13px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">🏢</span>
+              <span style="font-weight:700;">Account</span>
+              <span class="badge badge-slate" style="font-size:10px;">your Snowflake org</span>
+            </div>
+            <div style="border-left:2px dashed #CBD5E1;margin-left:9px;padding-left:20px;margin-top:4px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:16px;">🗄️</span>
+                <span style="font-weight:700;">BANKING_DB</span>
+                <span class="badge badge-blue" style="font-size:10px;">Database</span>
+              </div>
+              <div style="border-left:2px dashed #CBD5E1;margin-left:9px;padding-left:20px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;gap:8px;"><span>📂</span><span style="font-weight:600;">RAW</span> <span class="badge badge-red" style="font-size:10px;">Schema</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><span>📂</span><span style="font-weight:600;">CORE</span> <span class="badge badge-amber" style="font-size:10px;">Schema</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><span>📂</span><span style="font-weight:600;">ETL</span> <span class="badge badge-green" style="font-size:10px;">Schema</span></div>
+                <div style="display:flex;align-items:center;gap:8px;"><span>📂</span><span style="font-weight:600;">REPORTING</span> <span class="badge badge-green" style="font-size:10px;">Schema</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 1.3 File Formats ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#EFF6FF;color:#1D4ED8;">
+        📄 1.3 &nbsp; File Formats — Telling Snowflake How to Read Files
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🔑</div>
+          <div>
+            <strong>Analogy: translation dictionaries.</strong> When Snowflake reads a file from S3, it needs to know the language — is it comma-separated? Is the first row a header? Are nulls written as "NULL"? A file format stores these rules so you don't repeat them every time.
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;">
+          <div style="background:#EFF6FF;border-radius:12px;padding:16px;border:1px solid #BFDBFE;">
+            <div style="font-size:24px;margin-bottom:8px;">📊</div>
+            <h4 style="color:#1D4ED8;">FF_CSV</h4>
+            <ul style="margin-top:8px;">
+              <li>Fields split by <code>,</code></li>
+              <li>Skip row 1 (headers)</li>
+              <li>Quoted strings OK</li>
+              <li><code>NULL</code> or <code>""</code> → null</li>
+            </ul>
+            <div class="badge badge-blue" style="margin-top:10px;">for flat files</div>
+          </div>
+          <div style="background:#F5F3FF;border-radius:12px;padding:16px;border:1px solid #C4B5FD;">
+            <div style="font-size:24px;margin-bottom:8px;">{ }</div>
+            <h4 style="color:#6D28D9;">FF_JSON</h4>
+            <ul style="margin-top:8px;">
+              <li>Strip outer <code>[ ]</code> array</li>
+              <li>Each element = 1 row</li>
+              <li>Loads into VARIANT col</li>
+            </ul>
+            <div class="badge badge-purple" style="margin-top:10px;">for nested data</div>
+          </div>
+          <div style="background:#ECFDF5;border-radius:12px;padding:16px;border:1px solid #A7F3D0;">
+            <div style="font-size:24px;margin-bottom:8px;">🗜️</div>
+            <h4 style="color:#047857;">FF_PARQUET</h4>
+            <ul style="margin-top:8px;">
+              <li>Binary columnar format</li>
+              <li>Self-describing schema</li>
+              <li>Much faster for analytics</li>
+            </ul>
+            <div class="badge badge-green" style="margin-top:10px;">for big data</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     SECTION 02 — SECURITY
+══════════════════════════════════════════════════════════ -->
+<div id="s02" class="section">
+  <div class="section-header sh-purple">
+    <div class="section-icon">🔐</div>
+    <div>
+      <h2>Section 02 · Security: RBAC + S3 Integration</h2>
+      <p>Who can do what — and how Snowflake connects to AWS S3 without passwords</p>
+    </div>
+  <button class="topic-note-btn" type="button" data-topic="Banking Pipeline · Section 02 · Security: RBAC + S3 Integration" style="margin-left:auto">📝 Notes</button></div>
+  <div class="section-body">
+
+    <!-- ── 2.1 RBAC ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#F5F3FF;color:#6D28D9;">
+        👥 2.1 &nbsp; RBAC — Role-Based Access Control
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🏢</div>
+          <div>
+            <strong>Analogy: keycards in an office building.</strong> Instead of giving each person a unique set of keys, you create <em>roles</em> (security clearance levels) and assign people to them. A cleaner gets access to the lobby. A developer gets access to the lab. The CEO gets access to everything. When someone moves teams, you just change their role — not every individual door.
+          </div>
+        </div>
+
+        <!-- Role tree -->
+        <div style="background:#F8FAFC;border-radius:14px;padding:20px;border:1px solid #E2E8F0;">
+          <h4 style="margin-bottom:16px;">🌲 Role Hierarchy in this Script</h4>
+          <div class="role-tree">
+
+            <!-- ACCOUNTADMIN -->
+            <div class="role-row">
+              <div class="role-node" style="background:#1E293B;color:#F1F5F9;">
+                👑 ACCOUNTADMIN
+              </div>
+              <span class="badge badge-red" style="font-size:11px;">God mode — highest privileges</span>
+            </div>
+
+            <div style="border-left:2px dashed #CBD5E1;margin-left:20px;padding-left:0;margin-top:0;">
+              <div class="role-row" style="margin-left:12px;margin-top:8px;">
+                <div style="width:30px;height:2px;background:#CBD5E1;flex-shrink:0;"></div>
+                <div class="role-node" style="background:#1D4ED8;color:#EFF6FF;">
+                  🛡️ SYSADMIN
+                </div>
+                <span class="badge badge-blue" style="font-size:11px;">Manages warehouses, databases, schemas</span>
+              </div>
+
+              <div style="border-left:2px dashed #CBD5E1;margin-left:12px;padding-left:0;">
+                <div class="role-row" style="margin-left:12px;margin-top:8px;">
+                  <div style="width:30px;height:2px;background:#CBD5E1;flex-shrink:0;"></div>
+                  <div class="role-node" style="background:#8B5CF6;color:#F5F3FF;">
+                    🔧 TRANSFORMER
+                  </div>
+                  <span class="badge badge-purple" style="font-size:11px;">dbt / ELT engineers — read RAW, write CORE</span>
+                </div>
+                <div class="role-row" style="margin-left:12px;margin-top:8px;">
+                  <div style="width:30px;height:2px;background:#CBD5E1;flex-shrink:0;"></div>
+                  <div class="role-node" style="background:#10B981;color:#ECFDF5;">
+                    👁️ REPORTER
+                  </div>
+                  <span class="badge badge-green" style="font-size:11px;">BI consumers — read-only on REPORTING views</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- SECURITYADMIN -->
+            <div class="role-row" style="margin-top:14px;">
+              <div class="role-node" style="background:#374151;color:#F9FAFB;">
+                🔑 SECURITYADMIN
+              </div>
+              <span class="badge badge-slate" style="font-size:11px;">Creates &amp; assigns roles — used only briefly here</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Grants table -->
+        <div>
+          <h4 style="margin-bottom:10px;">📋 Who Gets What — Grants Summary</h4>
+          <table class="grant-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>What they can do</th>
+                <th>What they can't</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-slate">TRANSFORMER</span></td>
+                <td>Use warehouse, read RAW tables, create schemas, build CORE tables/views</td>
+                <td>Cannot manage users, cannot access REPORTING directly</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-green">REPORTER</span></td>
+                <td>Read views in REPORTING schema (SELECT only)</td>
+                <td>Cannot write data, cannot access RAW or CORE directly</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <div class="note-icon">💡</div>
+          <div>
+            <strong>Best practice spotted in the script:</strong> Both custom roles are granted <em>up to</em> SYSADMIN in the hierarchy. This means SYSADMIN can always see what TRANSFORMER and REPORTER own — there are no orphan objects. Snowflake's recommendation: every custom role must roll up to SYSADMIN.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 2.2 S3 Storage Integration ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#F5F3FF;color:#6D28D9;">
+        ☁️ 2.2 &nbsp; S3 Storage Integration — No Passwords Stored
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🤝</div>
+          <div>
+            <strong>Analogy: a contractor badge.</strong> Instead of giving Snowflake your AWS master key (dangerous!), you create a contract: "I trust this specific contractor (Snowflake's IAM user) to enter only certain rooms (allowed S3 buckets)." Snowflake temporarily borrows that contractor's ID card — it never stores your credentials.
+          </div>
+        </div>
+
+        <!-- Trust flow visual -->
+        <div>
+          <h4 style="margin-bottom:12px;">🔄 How the Trust Flow Works (5 Steps)</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+
+            <div style="display:flex;align-items:flex-start;gap:14px;background:#F8FAFC;border-radius:10px;padding:12px 14px;border:1px solid #E2E8F0;">
+              <div style="background:#3B82F6;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">1</div>
+              <div>
+                <strong>You run</strong> <code>CREATE STORAGE INTEGRATION</code> in Snowflake, providing your AWS IAM role ARN and allowed bucket paths.
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-start;gap:14px;background:#F8FAFC;border-radius:10px;padding:12px 14px;border:1px solid #E2E8F0;">
+              <div style="background:#3B82F6;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">2</div>
+              <div>
+                <strong>You run</strong> <code>DESC INTEGRATION</code> → Snowflake gives you two values: <code>STORAGE_AWS_IAM_USER_ARN</code> and <code>STORAGE_AWS_EXTERNAL_ID</code>.
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-start;gap:14px;background:#FEF9C3;border-radius:10px;padding:12px 14px;border:1px solid #FDE047;">
+              <div style="background:#F59E0B;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">3</div>
+              <div>
+                <strong>You paste those two values</strong> into your AWS IAM Role's Trust Policy. This tells AWS: "I trust Snowflake's service user to assume this role."
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-start;gap:14px;background:#F8FAFC;border-radius:10px;padding:12px 14px;border:1px solid #E2E8F0;">
+              <div style="background:#10B981;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">4</div>
+              <div>
+                <strong>At query time</strong>, Snowflake calls AWS STS (Security Token Service) and temporarily assumes your IAM role.
+              </div>
+            </div>
+
+            <div style="display:flex;align-items:flex-start;gap:14px;background:#ECFDF5;border-radius:10px;padding:12px 14px;border:1px solid #A7F3D0;">
+              <div style="background:#10B981;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">5</div>
+              <div>
+                <strong>Snowflake reads S3 files</strong> using the temporary credentials. No passwords. No long-lived keys. The token expires automatically.
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Visual diagram -->
+        <div class="trust-flow">
+          <div class="trust-box" style="background:#EFF6FF;">
+            <div class="icon">❄️</div>
+            <div class="name">Snowflake</div>
+            <div class="desc">Requests temporary access via STS AssumeRole</div>
+          </div>
+          <div class="trust-sep">⇄</div>
+          <div class="trust-box" style="background:#FEF9C3;">
+            <div class="icon">🔐</div>
+            <div class="name">AWS STS</div>
+            <div class="desc">Validates trust policy, issues short-lived token</div>
+          </div>
+          <div class="trust-sep">⇄</div>
+          <div class="trust-box" style="background:#ECFDF5;">
+            <div class="icon">🪣</div>
+            <div class="name">S3 Bucket</div>
+            <div class="desc">demo-bank-landing-zone/ accessible with token</div>
+          </div>
+        </div>
+
+        <!-- DESC output explained -->
+        <div>
+          <h4 style="margin-bottom:10px;">🔍 What DESC INTEGRATION returns (explained)</h4>
+          <table class="grant-table">
+            <thead><tr><th>Property</th><th>What it means</th><th>Who uses it</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>STORAGE_AWS_IAM_USER_ARN</code></td>
+                <td>Snowflake's own AWS user identity (like a contractor ID)</td>
+                <td>You → paste into AWS IAM Trust Policy</td>
+              </tr>
+              <tr>
+                <td><code>STORAGE_AWS_EXTERNAL_ID</code></td>
+                <td>A unique token proving the request really came from your Snowflake account (prevents confused deputy attacks)</td>
+                <td>You → paste into AWS IAM Trust Policy</td>
+              </tr>
+              <tr>
+                <td><code>STORAGE_AWS_ROLE_ARN</code></td>
+                <td>The IAM role Snowflake will assume in your account</td>
+                <td>Set by you in the CREATE statement</td>
+              </tr>
+              <tr>
+                <td><code>STORAGE_ALLOWED_LOCATIONS</code></td>
+                <td>The only S3 paths Snowflake is permitted to read</td>
+                <td>Enforced by Snowflake itself</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     SECTION 03 — STAGES, TABLES, STREAMS
+══════════════════════════════════════════════════════════ -->
+<div id="s03" class="section">
+  <div class="section-header sh-green">
+    <div class="section-icon">🚚</div>
+    <div>
+      <h2>Section 03 · External Stage → Explore → Raw Tables</h2>
+      <p>Reading files from S3, understanding their structure, loading into tables, tracking changes</p>
+    </div>
+  <button class="topic-note-btn" type="button" data-topic="Banking Pipeline · Section 03 · External Stage → Explore → Raw Tables" style="margin-left:auto">📝 Notes</button></div>
+  <div class="section-body">
+
+    <!-- ── 3.0 Script Execution Order ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        🗺️ 3.0 &nbsp; Script Execution Order — What Runs and Why
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">📋</div>
+          <div>
+            <strong>Think of it like setting up a new kitchen.</strong> You first point Snowflake to where the groceries are (Stage), peek inside the bags to see what you've got (schema-on-read), create your storage containers (tables), set up a monitoring system for new deliveries (Stream), and finally stock the pantry with reference items (COPY INTO).
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#F0FDF4;border-radius:10px;padding:12px 14px;border-left:4px solid #10B981;">
+            <div style="background:#10B981;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">1</div>
+            <div>
+              <strong>Set context</strong> — <code>USE ROLE / WAREHOUSE / SCHEMA</code><br>
+              <span style="font-size:13px;color:#374151;">Tell Snowflake who you are, what compute to use, and which schema to work in. Without this, objects land in the wrong place.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#F0FDF4;border-radius:10px;padding:12px 14px;border-left:4px solid #10B981;">
+            <div style="background:#10B981;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">2</div>
+            <div>
+              <strong>Create the Stage</strong> — <code>CREATE OR REPLACE STAGE RAW.BANK_S3_STAGE</code><br>
+              <span style="font-size:13px;color:#374151;">Point Snowflake at the S3 bucket. No data moves yet.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#F0FDF4;border-radius:10px;padding:12px 14px;border-left:4px solid #10B981;">
+            <div style="background:#10B981;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">3</div>
+            <div>
+              <strong>LIST the stage</strong> — <code>LIST @RAW.BANK_S3_STAGE</code><br>
+              <span style="font-size:13px;color:#374151;">See every file visible through this stage — name, size, last modified date. A quick sanity check that authentication is working.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#FEF9C3;border-radius:10px;padding:12px 14px;border-left:4px solid #F59E0B;">
+            <div style="background:#F59E0B;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">4</div>
+            <div>
+              <strong>Query files in-place (CSV)</strong> — <code>SELECT $1, $2 FROM @stage/customers/</code><br>
+              <span style="font-size:13px;color:#374151;">Read CSV columns by position without creating a table. Understand the data structure first.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#FEF9C3;border-radius:10px;padding:12px 14px;border-left:4px solid #F59E0B;">
+            <div style="background:#F59E0B;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">5</div>
+            <div>
+              <strong>Query files in-place (JSON)</strong> — <code>SELECT $1:txn_id FROM @stage/transactions/</code><br>
+              <span style="font-size:13px;color:#374151;">Extract nested JSON fields using dot-notation — no table required.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#FEF9C3;border-radius:10px;padding:12px 14px;border-left:4px solid #F59E0B;">
+            <div style="background:#F59E0B;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">6</div>
+            <div>
+              <strong>Auto-detect schema</strong> — <code>INFER_SCHEMA(…)</code><br>
+              <span style="font-size:13px;color:#374151;">Ask Snowflake to propose column names and data types by reading a sample file. Saves manual guessing.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#EFF6FF;border-radius:10px;padding:12px 14px;border-left:4px solid #3B82F6;">
+            <div style="background:#3B82F6;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">7</div>
+            <div>
+              <strong>Create raw tables</strong> — <code>CREATE TABLE RAW.CUSTOMERS / ACCOUNTS / TRANSACTIONS_JSON / MERCHANT_CATEGORIES</code><br>
+              <span style="font-size:13px;color:#374151;">Permanent homes for the data. Columns match source files 1:1 — no transformations yet.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#EFF6FF;border-radius:10px;padding:12px 14px;border-left:4px solid #3B82F6;">
+            <div style="background:#3B82F6;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">8</div>
+            <div>
+              <strong>Create a Stream for CDC</strong> — <code>CREATE STREAM RAW.TRANSACTIONS_JSON_STREAM</code><br>
+              <span style="font-size:13px;color:#374151;">Attach a change tracker to the transactions table. Any new rows loaded from now on will be visible in this stream until processed.</span>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:flex-start;gap:14px;background:#EFF6FF;border-radius:10px;padding:12px 14px;border-left:4px solid #3B82F6;">
+            <div style="background:#3B82F6;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">9</div>
+            <div>
+              <strong>Load reference data</strong> — <code>COPY INTO RAW.MERCHANT_CATEGORIES</code><br>
+              <span style="font-size:13px;color:#374151;">Bulk-load the small, static lookup table from S3. Verify with a quick <code>SELECT *</code>.</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 3.1 External Stage ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        🚉 3.1 &nbsp; External Stage — the Loading Dock
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🏭</div>
+          <div>
+            <strong>Analogy: a loading dock address book.</strong> The stage doesn't copy your files. It's just a named pointer that says: "files for this pipeline live at <em>this</em> S3 path, use <em>this</em> integration to authenticate, and read them with <em>this</em> format." Everything still lives in S3; Snowflake just knows where to look.
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">CREATE OR REPLACE STAGE</span> RAW.BANK_S3_STAGE
+  URL                 = <span class="str">'s3://demo-bank-landing-zone/'</span>
+  STORAGE_INTEGRATION = S3_BANK_INT   <span class="cmt">-- the trust bridge to AWS</span>
+  FILE_FORMAT         = RAW.FF_CSV    <span class="cmt">-- default format (can override per query)</span>
+  COMMENT             = <span class="str">'External stage over the bank landing bucket'</span>;
+
+<span class="cmt">-- LIST shows all files visible through this stage</span>
+<span class="kw">LIST</span> @RAW.BANK_S3_STAGE;
+        </div>
+
+        <!-- Stage visual -->
+        <div style="display:flex;align-items:center;gap:0;flex-wrap:wrap;justify-content:center;">
+          <div style="background:#FEF9C3;border-radius:12px;padding:16px 20px;text-align:center;min-width:120px;border:2px solid #FDE047;">
+            <div style="font-size:28px;">🪣</div>
+            <div style="font-weight:700;font-size:13px;margin-top:4px;">S3 Bucket</div>
+            <div style="font-size:11px;color:#78350F;margin-top:2px;">Files physically here</div>
+          </div>
+          <div style="font-size:28px;padding:0 10px;color:#94A3B8;">↔</div>
+          <div style="background:#ECFDF5;border-radius:12px;padding:16px 20px;text-align:center;min-width:140px;border:2px solid #6EE7B7;">
+            <div style="font-size:28px;">📍</div>
+            <div style="font-weight:700;font-size:13px;margin-top:4px;">BANK_S3_STAGE</div>
+            <div style="font-size:11px;color:#065F46;margin-top:2px;">Just a pointer + config</div>
+          </div>
+          <div style="font-size:28px;padding:0 10px;color:#94A3B8;">→</div>
+          <div style="background:#EFF6FF;border-radius:12px;padding:16px 20px;text-align:center;min-width:120px;border:2px solid #93C5FD;">
+            <div style="font-size:28px;">❄️</div>
+            <div style="font-weight:700;font-size:13px;margin-top:4px;">Snowflake</div>
+            <div style="font-size:11px;color:#1D4ED8;margin-top:2px;">Reads files on demand</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 3.2 Schema-on-Read ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        🔍 3.2 &nbsp; Schema-on-Read — Peek Before You Commit
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🕵️</div>
+          <div>
+            <strong>Analogy: reading a letter before filing it.</strong> Schema-on-write (traditional) means you must define all columns before data arrives — like labeling every drawer before you have anything to put in it. Schema-on-read means you can query raw files <em>in place</em> first to understand what columns exist, then design your table. Much more flexible.
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div>
+            <h4 style="margin-bottom:8px;">Query a CSV file directly</h4>
+            <div class="code-block" style="font-size:11.5px;">
+<span class="cmt">-- $1, $2 = positional column refs</span>
+<span class="kw">SELECT</span>
+  $1 <span class="kw">AS</span> customer_id,
+  $2 <span class="kw">AS</span> first_name,
+  METADATA$FILENAME  <span class="cmt">-- which file?</span>
+<span class="kw">FROM</span> @RAW.BANK_S3_STAGE/customers/
+  (FILE_FORMAT => <span class="str">'RAW.FF_CSV'</span>)
+<span class="kw">LIMIT</span> <span class="num">20</span>;
+            </div>
+          </div>
+          <div>
+            <h4 style="margin-bottom:8px;">Auto-detect column names</h4>
+            <div class="code-block" style="font-size:11.5px;">
+<span class="cmt">-- Let Snowflake propose a schema</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM TABLE</span>(<span class="fn">INFER_SCHEMA</span>(
+  LOCATION   => <span class="str">'@RAW.BANK_S3_STAGE/customers/'</span>,
+  FILE_FORMAT => <span class="str">'RAW.FF_CSV'</span>,
+  FILES      => <span class="str">'customers_2024_01_01.csv'</span>
+));
+<span class="cmt">-- Returns: column_name, type, nullable…</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">
+          <div class="note-icon">💡</div>
+          <div>
+            For JSON files, use <code>$1:field_name::TYPE</code> syntax to extract nested fields. e.g., <code>$1:merchant.name::STRING</code> drills into a nested object without loading anything into a table first.
+          </div>
+        </div>
+
+        <!-- JSON dot-notation breakdown -->
+        <div>
+          <h4 style="margin-bottom:10px;">🔬 JSON Query Syntax — Decoded Line by Line</h4>
+          <div class="code-block" style="font-size:12px;line-height:2;">
+<span class="kw">SELECT</span>
+  $1:<span class="str">txn_id</span>::<span class="fn">STRING</span>           <span class="cmt">AS txn_id,    -- $1 = the whole JSON object in that row</span>
+                                              <span class="cmt">--  :txn_id = extract the "txn_id" key</span>
+                                              <span class="cmt">--  ::STRING = cast it to text</span>
+  $1:<span class="str">amount</span>::<span class="fn">NUMBER</span>(<span class="num">12</span>,<span class="num">2</span>)      <span class="cmt">AS amount,    -- 12 total digits, 2 after decimal</span>
+  $1:<span class="str">merchant</span>.<span class="str">name</span>::<span class="fn">STRING</span>    <span class="cmt">AS merchant,  -- nested: go into "merchant" object, get "name"</span>
+  $1:<span class="str">merchant</span>.<span class="str">country</span>::<span class="fn">STRING</span> <span class="cmt">AS country    -- same parent object, different field</span>
+<span class="kw">FROM</span> @RAW.BANK_S3_STAGE/transactions/txn_2024_01_01.json
+  (FILE_FORMAT => <span class="str">'RAW.FF_JSON'</span>)
+<span class="kw">LIMIT</span> <span class="num">20</span>;
+          </div>
+
+          <div style="margin-top:12px;background:#1E293B;border-radius:12px;padding:16px 20px;">
+            <div style="color:#94A3B8;font-size:11px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em;">What one JSON row looks like in S3</div>
+            <div style="font-family:'SF Mono','Fira Code',monospace;font-size:12.5px;color:#E2E8F0;line-height:1.8;">
+              {<br>
+              &nbsp;&nbsp;<span style="color:#93C5FD;">"txn_id"</span>: <span style="color:#6EE7B7;">"T-00019283"</span>,<br>
+              &nbsp;&nbsp;<span style="color:#93C5FD;">"amount"</span>: <span style="color:#FCA5A5;">142.50</span>,<br>
+              &nbsp;&nbsp;<span style="color:#93C5FD;">"merchant"</span>: {<br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#93C5FD;">"name"</span>: <span style="color:#6EE7B7;">"Whole Foods"</span>,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#64748B;">← accessed via $1:merchant.name</span><br>
+              &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#93C5FD;">"country"</span>: <span style="color:#6EE7B7;">"US"</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#64748B;">← accessed via $1:merchant.country</span><br>
+              &nbsp;&nbsp;}<br>
+              }
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px;">
+            <div style="background:#EFF6FF;border-radius:10px;padding:12px;border:1px solid #BFDBFE;text-align:center;">
+              <div style="font-size:16px;">$1</div>
+              <div style="font-size:12px;font-weight:600;color:#1D4ED8;margin-top:4px;">The whole object</div>
+              <div style="font-size:11px;color:#64748B;margin-top:2px;">The entire JSON row as VARIANT</div>
+            </div>
+            <div style="background:#F5F3FF;border-radius:10px;padding:12px;border:1px solid #DDD6FE;text-align:center;">
+              <div style="font-size:16px;">:key</div>
+              <div style="font-size:12px;font-weight:600;color:#6D28D9;margin-top:4px;">Extract a field</div>
+              <div style="font-size:11px;color:#64748B;margin-top:2px;">Like opening a drawer by name</div>
+            </div>
+            <div style="background:#ECFDF5;border-radius:10px;padding:12px;border:1px solid #A7F3D0;text-align:center;">
+              <div style="font-size:16px;">::TYPE</div>
+              <div style="font-size:12px;font-weight:600;color:#047857;margin-top:4px;">Cast the value</div>
+              <div style="font-size:11px;color:#64748B;margin-top:2px;">Tell Snowflake what data type to use</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 3.3 Raw Tables ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        🗃️ 3.3 &nbsp; Raw Tables — the Landing Zone in the Database
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:16px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">📦</div>
+          <div>
+            <strong>Analogy: receiving boxes in a warehouse.</strong> Raw tables mirror the source files exactly — no cleaning, no business logic. If the source has messy data, it lands here messy. The CORE layer does the cleaning. This separation means you can always re-process from scratch.
+          </div>
+        </div>
+
+        <!-- CUSTOMERS table -->
+        <div>
+          <h4 style="margin-bottom:8px;">📋 RAW.CUSTOMERS — Flat CSV → Typed columns</h4>
+          <div class="schema-table">
+            <div class="schema-table-header">🗃️ &nbsp; RAW.CUSTOMERS</div>
+            <div class="schema-row"><span class="schema-col-name">CUSTOMER_ID</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">🔑 natural key from source</span></div>
+            <div class="schema-row"><span class="schema-col-name">FIRST_NAME / LAST_NAME</span><span class="schema-col-type">VARCHAR(50)</span><span class="schema-col-note"></span></div>
+            <div class="schema-row"><span class="schema-col-name">EMAIL / PHONE</span><span class="schema-col-type">VARCHAR</span><span class="schema-col-note">stored as text, validated in CORE</span></div>
+            <div class="schema-row"><span class="schema-col-name">DATE_OF_BIRTH</span><span class="schema-col-type">DATE</span><span class="schema-col-note">Snowflake auto-parses common formats</span></div>
+            <div class="schema-row"><span class="schema-col-name">CITY / STATE</span><span class="schema-col-type">VARCHAR</span><span class="schema-col-note"></span></div>
+            <div class="schema-row"><span class="schema-col-name">SEGMENT</span><span class="schema-col-type">VARCHAR(20)</span><span class="schema-col-note">e.g., 'PREMIUM', 'RETAIL'</span></div>
+            <div class="schema-row"><span class="schema-col-name">CREDIT_SCORE</span><span class="schema-col-type">NUMBER(3,0)</span><span class="schema-col-note">3 digits, no decimals — e.g., 720</span></div>
+            <div class="schema-row"><span class="schema-col-name">KYC_STATUS</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">Know Your Customer compliance status</span></div>
+            <div class="schema-row"><span class="schema-col-name">UPDATED_AT</span><span class="schema-col-type">TIMESTAMP_NTZ</span><span class="schema-col-note">No timezone (NTZ = No Time Zone)</span></div>
+          </div>
+        </div>
+
+        <!-- ACCOUNTS table -->
+        <div>
+          <h4 style="margin-bottom:8px;">📋 RAW.ACCOUNTS — Bank Account records</h4>
+          <div class="schema-table">
+            <div class="schema-table-header" style="background:#1E3A5F;">🏦 &nbsp; RAW.ACCOUNTS</div>
+            <div class="schema-row"><span class="schema-col-name">ACCOUNT_ID</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">🔑 primary identifier for each account</span></div>
+            <div class="schema-row"><span class="schema-col-name">CUSTOMER_ID</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">🔗 foreign key → links to RAW.CUSTOMERS</span></div>
+            <div class="schema-row"><span class="schema-col-name">ACCOUNT_TYPE</span><span class="schema-col-type">VARCHAR(20)</span><span class="schema-col-note">e.g., 'CHECKING', 'SAVINGS', 'LOAN'</span></div>
+            <div class="schema-row"><span class="schema-col-name">CURRENCY</span><span class="schema-col-type">VARCHAR(3)</span><span class="schema-col-note">ISO 4217 code — e.g., 'USD', 'EUR'</span></div>
+            <div class="schema-row"><span class="schema-col-name">OPEN_DATE</span><span class="schema-col-type">DATE</span><span class="schema-col-note">when the account was opened</span></div>
+            <div class="schema-row"><span class="schema-col-name">STATUS</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">e.g., 'ACTIVE', 'CLOSED', 'FROZEN'</span></div>
+            <div class="schema-row"><span class="schema-col-name">OPENING_BALANCE</span><span class="schema-col-type">NUMBER(14,2)</span><span class="schema-col-note">up to 14 digits, 2 decimal places — e.g., 10000.00</span></div>
+            <div class="schema-row"><span class="schema-col-name">BRANCH_ID</span><span class="schema-col-type">VARCHAR(5)</span><span class="schema-col-note">which branch opened the account</span></div>
+            <div class="schema-row"><span class="schema-col-name">UPDATED_AT</span><span class="schema-col-type">TIMESTAMP_NTZ</span><span class="schema-col-note">last modified time from the source system</span></div>
+          </div>
+
+          <div class="note" style="margin-top:12px;">
+            <div class="note-icon">🔗</div>
+            <div>
+              <strong>CUSTOMER_ID is the join key</strong> between ACCOUNTS and CUSTOMERS. One customer can have many accounts — this is a classic <em>one-to-many</em> relationship. In the CORE layer, these two tables will be joined to produce a unified customer-account view.
+            </div>
+          </div>
+        </div>
+
+        <!-- TRANSACTIONS_JSON -->
+        <div>
+          <h4 style="margin-bottom:8px;">📋 RAW.TRANSACTIONS_JSON — Semi-structured (JSON) → VARIANT column</h4>
+
+          <div class="analogy" style="margin-bottom:10px;">
+            <div class="analogy-icon">🗂️</div>
+            <div>
+              <strong>VARIANT = a "whatever goes" column.</strong> Instead of forcing every JSON field into its own column upfront, Snowflake stores the entire JSON object in one VARIANT column. You then query specific fields later using dot-notation: <code>raw_data:merchant.name</code>. Great for deeply nested or schema-evolving data.
+            </div>
+          </div>
+
+          <div class="schema-table">
+            <div class="schema-table-header" style="background:#3B1F6B;">{ } &nbsp; RAW.TRANSACTIONS_JSON</div>
+            <div class="schema-row"><span class="schema-col-name">RAW_DATA</span><span class="schema-col-type" style="color:#C4B5FD;">VARIANT</span><span class="schema-col-note">🌟 entire JSON object lives here</span></div>
+            <div class="schema-row"><span class="schema-col-name">FILE_NAME</span><span class="schema-col-type">VARCHAR</span><span class="schema-col-note">which S3 file did this row come from?</span></div>
+            <div class="schema-row"><span class="schema-col-name">FILE_ROW_NUMBER</span><span class="schema-col-type">NUMBER</span><span class="schema-col-note">row number within that file</span></div>
+            <div class="schema-row"><span class="schema-col-name">LOADED_AT</span><span class="schema-col-type">TIMESTAMP_NTZ</span><span class="schema-col-note">DEFAULT CURRENT_TIMESTAMP() — auto-set on insert</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 3.4 Stream (CDC) ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        🌊 3.4 &nbsp; Stream — Change Data Capture (CDC)
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">📸</div>
+          <div>
+            <strong>Analogy: a "New since last check" inbox.</strong> Imagine you have an inbox that only shows emails you haven't read yet. Once you read them (process them), the inbox clears. That's exactly what a Snowflake stream does. It sits on top of a table and tracks which rows were added/changed since the last time a downstream process consumed it.
+          </div>
+        </div>
+
+        <!-- Stream visual -->
+        <div class="stream-visual">
+          <div class="stream-layer" style="background:#1E293B;color:#E2E8F0;gap:12px;">
+            <span style="font-size:20px;">🗃️</span>
+            <div>
+              <strong>RAW.TRANSACTIONS_JSON</strong> (the base table)<br>
+              <span style="font-size:12px;color:#94A3B8;">New JSON rows arrive here via COPY INTO throughout the day</span>
+            </div>
+          </div>
+          <div style="background:#4C1D95;color:#C4B5FD;padding:8px 18px;font-size:12px;text-align:center;">
+            ⬇ Stream watches this table for new rows
+          </div>
+          <div class="stream-layer" style="background:#2D1B69;color:#E9D5FF;">
+            <span style="font-size:20px;">🌊</span>
+            <div>
+              <strong>TRANSACTIONS_JSON_STREAM</strong> (append-only stream)<br>
+              <span style="font-size:12px;color:#A78BFA;">Contains only <em>new, unprocessed</em> rows since last consumption</span>
+            </div>
+          </div>
+          <div style="background:#4C1D95;color:#C4B5FD;padding:8px 18px;font-size:12px;text-align:center;">
+            ⬇ A Task or stored procedure reads from the stream
+          </div>
+          <div class="stream-layer" style="background:#1E3A5F;color:#BFDBFE;">
+            <span style="font-size:20px;">🔧</span>
+            <div>
+              <strong>CORE layer processing</strong><br>
+              <span style="font-size:12px;color:#93C5FD;">Once consumed, those rows disappear from the stream. Only truly new rows appear next time.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">CREATE OR REPLACE STREAM</span> RAW.TRANSACTIONS_JSON_STREAM
+  <span class="kw">ON TABLE</span> RAW.TRANSACTIONS_JSON
+  APPEND_ONLY = <span class="kw">TRUE</span>;   <span class="cmt">-- we only care about inserts, not updates/deletes</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div style="background:#F5F3FF;border-radius:10px;padding:14px;border:1px solid #DDD6FE;">
+            <strong style="color:#6D28D9;">✅ Append-only stream</strong>
+            <p style="font-size:13px;margin-top:6px;">Tracks INSERTs only. Lighter-weight. Perfect for event tables where rows are never updated.</p>
+          </div>
+          <div style="background:#FEF3C7;border-radius:10px;padding:14px;border:1px solid #FDE68A;">
+            <strong style="color:#B45309;">📌 Key property</strong>
+            <p style="font-size:13px;margin-top:6px;">The stream has an internal offset pointer. Reading it inside a DML transaction (INSERT/MERGE) advances the pointer automatically.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ── 3.5 COPY INTO ── -->
+    <div class="concept">
+      <div class="concept-title" style="background:#ECFDF5;color:#065F46;">
+        📥 3.5 &nbsp; COPY INTO — Moving Data from Stage to Table
+      </div>
+      <div class="concept-body" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="analogy">
+          <div class="analogy-icon">🚛</div>
+          <div>
+            <strong>Analogy: the delivery truck.</strong> The Stage is the address. The table is the warehouse shelf. <code>COPY INTO</code> is the truck that actually moves the goods. It's optimised for bulk loads — far faster than row-by-row INSERTs. Snowflake also remembers which files it already loaded (using metadata), so running the same COPY twice doesn't duplicate rows by default.
+          </div>
+        </div>
+
+        <div class="code-block">
+<span class="kw">COPY INTO</span> RAW.MERCHANT_CATEGORIES
+  <span class="kw">FROM</span> @RAW.BANK_S3_STAGE/reference/
+  FILES        = (<span class="str">'merchant_categories.csv'</span>)
+  FILE_FORMAT  = (FORMAT_NAME = <span class="str">'RAW.FF_CSV'</span>);
+<span class="cmt">
+-- What happens under the hood:
+-- 1. Snowflake checks its load history (has this file been loaded before?)
+-- 2. If new: reads from S3 via the storage integration
+-- 3. Parses using FF_CSV rules
+-- 4. Bulk-inserts rows into MERCHANT_CATEGORIES
+-- 5. Marks the file as "loaded" so duplicates are prevented</span>
+        </div>
+
+        <div style="background:#ECFDF5;border-radius:12px;padding:16px;border:1px solid #6EE7B7;">
+          <h4 style="color:#065F46;margin-bottom:10px;">📊 MERCHANT_CATEGORIES — reference table</h4>
+          <p style="font-size:13px;color:#374151;">A small, rarely-changing lookup table. Loaded once from a static CSV. Contains MCC (Merchant Category Code) → human-readable category name + risk level. Used in CORE/REPORTING joins to enrich transaction data.</p>
+          <div class="schema-table" style="margin-top:12px;">
+            <div class="schema-table-header" style="background:#064E3B;">📊 &nbsp; RAW.MERCHANT_CATEGORIES</div>
+            <div class="schema-row"><span class="schema-col-name">MCC</span><span class="schema-col-type">VARCHAR(4)</span><span class="schema-col-note">e.g., '5411' = Grocery Stores</span></div>
+            <div class="schema-row"><span class="schema-col-name">CATEGORY</span><span class="schema-col-type">VARCHAR(40)</span><span class="schema-col-note">human-readable label</span></div>
+            <div class="schema-row"><span class="schema-col-name">RISK_LEVEL</span><span class="schema-col-type">VARCHAR(10)</span><span class="schema-col-note">LOW / MEDIUM / HIGH</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     SUMMARY CHEATSHEET
+══════════════════════════════════════════════════════════ -->
+<div id="summary" class="section">
+  <div class="section-header" style="background:linear-gradient(135deg,#B45309,#F59E0B);">
+    <div class="section-icon">📌</div>
+    <div>
+      <h2>Summary Cheatsheet</h2>
+      <p>Every concept at a glance — save this as your reference card</p>
+    </div>
+  </div>
+  <div class="section-body">
+
+    <table class="grant-table">
+      <thead>
+        <tr>
+          <th>Concept</th>
+          <th>What it is</th>
+          <th>Simple analogy</th>
+          <th>Section</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Warehouse</strong></td>
+          <td>Compute (CPU/RAM) for running queries</td>
+          <td>🚗 Car engine — provides power, can be turned off</td>
+          <td><span class="badge badge-blue">01</span></td>
+        </tr>
+        <tr>
+          <td><strong>Database</strong></td>
+          <td>Top-level container for all schemas &amp; tables</td>
+          <td>🗄️ Filing cabinet</td>
+          <td><span class="badge badge-blue">01</span></td>
+        </tr>
+        <tr>
+          <td><strong>Schema</strong></td>
+          <td>A namespace/folder inside a database</td>
+          <td>📁 Labeled drawer in the cabinet</td>
+          <td><span class="badge badge-blue">01</span></td>
+        </tr>
+        <tr>
+          <td><strong>Medallion Architecture</strong></td>
+          <td>RAW → CORE → REPORTING data layers</td>
+          <td>🏭 Raw materials → factory floor → showroom</td>
+          <td><span class="badge badge-blue">01</span></td>
+        </tr>
+        <tr>
+          <td><strong>File Format</strong></td>
+          <td>Reusable rules for parsing CSV/JSON/Parquet</td>
+          <td>🔑 Translation dictionary</td>
+          <td><span class="badge badge-blue">01</span></td>
+        </tr>
+        <tr>
+          <td><strong>RBAC / Role</strong></td>
+          <td>A named set of permissions assigned to users</td>
+          <td>🏢 Office keycard level</td>
+          <td><span class="badge badge-purple">02</span></td>
+        </tr>
+        <tr>
+          <td><strong>GRANT</strong></td>
+          <td>Gives a role the right to perform an action</td>
+          <td>🗝️ Unlocking a specific door</td>
+          <td><span class="badge badge-purple">02</span></td>
+        </tr>
+        <tr>
+          <td><strong>Storage Integration</strong></td>
+          <td>A secure bridge to S3 — no passwords stored</td>
+          <td>🤝 Contractor badge with time-limited access</td>
+          <td><span class="badge badge-purple">02</span></td>
+        </tr>
+        <tr>
+          <td><strong>External Stage</strong></td>
+          <td>A named pointer to files on S3</td>
+          <td>🚉 Loading dock address</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>Schema-on-Read</strong></td>
+          <td>Querying raw files without creating a table first</td>
+          <td>🕵️ Reading a letter before filing it</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>VARIANT</strong></td>
+          <td>A flexible column that holds any JSON/XML/array</td>
+          <td>🗂️ A "whatever fits" envelope</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>Stream (CDC)</strong></td>
+          <td>Tracks new/changed rows since last consumption</td>
+          <td>📸 "Unread emails" inbox that clears after reading</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>COPY INTO</strong></td>
+          <td>Bulk-loads data from stage/files into a table</td>
+          <td>🚛 The delivery truck from dock to shelf</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>INFER_SCHEMA</strong></td>
+          <td>Auto-detects column names and types from a file</td>
+          <td>🤖 Automatic table designer</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>RAW.ACCOUNTS</strong></td>
+          <td>Landing table for bank account records linked to customers</td>
+          <td>🏦 Account file → shelf with 1:1 columns</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+        <tr>
+          <td><strong>JSON Dot-Notation</strong></td>
+          <td><code>$1:key::TYPE</code> — extract + cast a field from a VARIANT/JSON row</td>
+          <td>🔑 Opening a named drawer inside a box</td>
+          <td><span class="badge badge-green">03</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <div class="note-icon">🎯</div>
+      <div>
+        <strong>The order matters.</strong> These 3 scripts must run in sequence: (1) create the environment → (2) set up security so the right people can access it → (3) load data. Skipping or reversing steps will cause permission errors or missing objects.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  🏦 Snowflake Banking Pipeline · Visual Guide for Beginners &nbsp;|&nbsp; Generated by Enchanté
+</div>
+
+</main>
+<script>
+(function(){
+  const root = document.documentElement;
+  if (localStorage.getItem('sf_theme') === 'dark') root.setAttribute('data-theme', 'dark');
+  const btn = document.getElementById('themeBtn');
+  if (btn) {
+    btn.addEventListener('click', function() {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      if (next === 'dark') root.setAttribute('data-theme', 'dark');
+      else root.removeAttribute('data-theme');
+      localStorage.setItem('sf_theme', next);
+    });
+  }
+})();
+</script>
+<script src="notes.js"></script>
+<script src="scroll-stage.js"></script>
+</body>
+</html>
